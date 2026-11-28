@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>J-Music Learning App</title>
-  <script src="https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/build/kuromoji.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -149,6 +148,72 @@
     .pin-btn:hover,.pin-btn.pinned,.history-del-btn:hover { opacity:1; }
     .history-del-btn { color:var(--muted); font-size:13px; }
     .history-del-btn:hover { color:var(--accent2); }
+
+    /* ─── v2: ระดับที่ AI ระบุไม่ได้ ─────────────────────────── */
+    :root { --NX: #a0aec0; }
+    .color-NX { color:var(--NX); border-bottom:1px dashed var(--NX); }
+    .lvl-badge.NX { color:var(--NX); border:1px solid rgba(160,174,192,.3); }
+
+    /* ─── v2: แตะคำ / แถวที่เปิดอยู่ ─────────────────────────── */
+    .hl { cursor:pointer; border-radius:2px; }
+    .hl:active { background:rgba(255,255,255,.08); }
+    .lyric-row.open .detail { display:block; }
+    .vocab-item { cursor:pointer; }
+    .vocab-mean.empty { font-style:italic; opacity:.6; }
+
+    /* ─── v2: ซ่อนเฉลยเพื่อฝึกอ่าน ──────────────────────────── */
+    #lyricsView.hide-furi .lyric-row:not(.open) rt { visibility:hidden; }
+    #lyricsView.hide-th .lyric-row:not(.open) .th-text { filter:blur(6px); user-select:none; }
+    .study-bar { display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; align-items:center; }
+    .tog { font-size:12px; font-weight:600; padding:5px 10px; border-radius:14px; border:1.5px solid var(--border); background:var(--bg3); color:var(--muted); cursor:pointer; }
+    .tog.on { border-color:var(--accent); color:var(--accent); background:rgba(62,166,255,.12); }
+    .tog-hint { font-size:11px; color:#666; }
+    .icon-btn { background:none; border:none; cursor:pointer; font-size:16px; padding:4px; opacity:.6; color:var(--text); }
+    .icon-btn:hover { opacity:1; }
+
+    /* ─── v2: ระดับความยากของเพลง ───────────────────────────── */
+    .lv-bar { display:flex; height:6px; border-radius:3px; overflow:hidden; margin-top:10px; background:var(--bg3); }
+    .lv-bar span { display:block; height:100%; }
+    .lv-text { font-size:11px; color:var(--muted); margin-top:6px; line-height:1.6; }
+    .lv-text b { color:var(--text); }
+    .meta-chip.warn { color:#f6ad55; border-color:rgba(246,173,85,.35); }
+    .mini-lv { font-size:10px; font-weight:700; padding:1px 6px; border-radius:8px; background:var(--bg3); flex-shrink:0; }
+
+    /* ─── v2: แผ่นข้อมูลคำ (bottom sheet) ───────────────────── */
+    .sheet-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:500; display:none; }
+    .sheet-backdrop.show { display:block; }
+    .sheet { position:fixed; left:50%; bottom:0; transform:translateX(-50%); width:100%; max-width:520px; background:var(--bg2); border:1px solid var(--border); border-bottom:none; border-radius:16px 16px 0 0; padding:18px 18px 28px; z-index:501; display:none; animation:sheetUp .18s ease; }
+    .sheet.show { display:block; }
+    @keyframes sheetUp { from{transform:translate(-50%,20px);opacity:0} to{transform:translate(-50%,0);opacity:1} }
+    .sheet-word { font-size:30px; font-weight:700; line-height:1.8; }
+    .sheet-word rt { font-size:12px; }
+    .sheet-sub { font-size:13px; color:var(--muted); margin-top:2px; }
+    .sheet-mean { font-size:16px; margin:12px 0 4px; line-height:1.5; }
+    .sheet-ex { font-size:13px; color:var(--muted); margin-top:10px; padding-top:10px; border-top:1px solid var(--border); line-height:1.6; }
+    .sheet-actions { display:flex; gap:8px; margin-top:16px; }
+    .sheet-actions .btn { flex:1; }
+
+    /* ─── v2: คลังคำศัพท์ + flashcard ───────────────────────── */
+    .vocab-dash { padding:14px 16px; background:var(--bg2); border:1px solid var(--border); border-radius:10px; margin:16px 0 4px; }
+    .vocab-dash h3 { font-size:14px; margin-bottom:4px; }
+    .vocab-dash p { font-size:12px; color:var(--muted); margin-bottom:10px; }
+    .vocab-dash .row { display:flex; gap:8px; flex-wrap:wrap; }
+    .vlist-item { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--border); }
+    .vlist-main { flex:1; min-width:0; }
+    .vlist-word { font-size:17px; font-weight:600; }
+    .vlist-read { font-size:12px; color:var(--muted); margin-left:6px; font-weight:400; }
+    .vlist-mean { font-size:13px; color:var(--muted); margin-top:2px; }
+    .flashcard { margin:18px 0; min-height:260px; background:var(--bg2); border:1px solid var(--border); border-radius:14px; padding:28px 20px; text-align:center; cursor:pointer; display:flex; flex-direction:column; justify-content:center; gap:8px; -webkit-tap-highlight-color:transparent; }
+    .fc-word { font-size:40px; font-weight:700; }
+    .fc-reading { font-size:18px; color:var(--accent); }
+    .fc-mean { font-size:17px; margin-top:6px; }
+    .fc-dict { font-size:12px; color:var(--muted); }
+    .fc-ex { font-size:14px; color:var(--muted); margin-top:12px; line-height:1.7; }
+    .fc-hint { font-size:12px; color:#666; margin-top:14px; }
+    .fc-actions { display:flex; gap:10px; }
+    .fc-actions .btn { flex:1; padding:13px; font-size:14px; }
+    .btn.bad { background:rgba(252,129,129,.15); color:var(--N1); border:1px solid rgba(252,129,129,.35); }
+    .btn.good { background:rgba(72,187,120,.15); color:var(--N5); border:1px solid rgba(72,187,120,.35); }
   </style>
 </head>
 <body>
@@ -180,34 +245,64 @@
 
 <main class="content" id="mainContent">
   <div id="dashboardWidgets">
-    <div class="empty-state" id="emptyState">
-      <div class="icon">🎼</div>
-      <h2>เลือกเพลงเพื่อเริ่มเรียน</h2>
-      <p>ค้นหาเพลงภาษาญี่ปุ่นด้านบน<br>ระบบจะแปลและวิเคราะห์คำศัพท์ทุกระดับ N5–N1 ให้อัตโนมัติ</p>
-    </div>
-    <div id="apikeySection"></div>
-    <div id="nicknameSection"></div>
     <div id="pinnedSection"></div>
     <div id="recentSection"></div>
+    <div id="vocabSection"></div>
+    <div id="apikeySection"></div>
+    <div id="nicknameSection"></div>
   </div>
   <div id="lyricsView"></div>
 </main>
 
+<div class="sheet-backdrop" id="sheetBackdrop"></div>
+<div class="sheet" id="wordSheet"></div>
+
 <script>
+// ═══════════════════════════════════════════════════════════════════
+//  ตั้งค่าโมเดล AI — เปลี่ยนรุ่นได้ที่นี่ที่เดียว
+//  (ตัวแรกคือรุ่นหลัก ถ้าเรียกไม่ได้เพราะรุ่นถูกปลด จะลองตัวถัดไป)
+// ═══════════════════════════════════════════════════════════════════
+const MODELS = {
+  translate: ['claude-opus-5-5', 'claude-sonnet-5-5'], // แปลประโยค (เน้นภาษาสละสลวย)
+  analyze:   ['claude-sonnet-5-5'],                    // วิเคราะห์คำศัพท์/ไวยากรณ์
+  gemini:    ['gemini-2.5-flash', 'gemini-3.8-flash']
+};
+const EFFORT = { translate: 'medium', analyze: 'low' }; // ระดับการคิดของ Claude (ต่ำ = เร็วและถูกกว่า)
+const LOCAL_CACHE_MAX = 25; // จำนวนเพลงที่เก็บในเครื่องสูงสุด (ที่เหลืออยู่บน Supabase)
+const LEVELS = ['N5','N4','N3','N2','N1'];
+
+// ─── localStorage แบบปลอดภัย (ไม่ทำให้แอปพังเมื่อพื้นที่เต็ม) ─────
+function loadJSON(key, fallback) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+  catch (e) { console.warn('อ่าน localStorage ไม่ได้:', key, e); return fallback; }
+}
+function saveJSON(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); return true; }
+  catch (e) { console.warn('บันทึก localStorage ไม่ได้:', key, e.name); return false; }
+}
+function getLS(key, fallback = '') { try { return localStorage.getItem(key) ?? fallback; } catch (e) { return fallback; } }
+function setLS(key, val) { try { localStorage.setItem(key, val); } catch (e) {} }
+function delLS(key) { try { localStorage.removeItem(key); } catch (e) {} }
+
 // ─── State ────────────────────────────────────────────────────────
 const state = {
-  apiKey: localStorage.getItem('claude_api_key') || '',
-  jlptLevels: JSON.parse(localStorage.getItem('jlpt_levels') || '["N5","N4","N3","N2","N1"]'),
-  pinned: JSON.parse(localStorage.getItem('pinned_songs') || '[]'),
-  recentSearches: JSON.parse(localStorage.getItem('recent_searches') || '[]'),
-  cache: JSON.parse(localStorage.getItem('lyrics_cache') || '{}'),
+  apiKey: getLS('claude_api_key'),
+  jlptLevels: loadJSON('jlpt_levels', LEVELS.slice()),
+  pinned: [],
+  recentSearches: loadJSON('recent_searches', []),
+  cache: loadJSON('lyrics_cache', {}),
+  vocab: loadJSON('my_vocab', []),
+  showFuri: getLS('show_furi', '1') !== '0',
+  showTh: getLS('show_th', '1') !== '0',
   searchTimer: null,
   currentSong: null,
+  view: null,          // ข้อมูลเพลงที่กำลังแสดง {lines, title, artist, id}
   searchMode: 'track',
   currentSkips: new Set(),
-  lastTokenUsage: null,
-  nickname: localStorage.getItem('user_nickname') || '',
-  tokenizer: null
+  tokenTotals: null,   // {opus:{in,out}, sonnet:{in,out}, gemini:{in,out}}
+  nickname: getLS('user_nickname'),
+  vocabCloudOK: true,
+  review: null
 };
 
 // ─── Supabase ─────────────────────────────────────────────────────
@@ -222,8 +317,15 @@ async function supaGetCache(songId) {
     return data?.data || null;
   } catch(e) { console.warn('supaGetCache:', e.message); return null; }
 }
-async function supaSetCache(songId, analyzed) {
-  try { await supa.from('lyrics_cache').upsert({ song_id: songId, data: analyzed }, { onConflict: 'song_id' }); } catch(e) { console.warn('supaSetCache:', e.message); }
+// overwrite=false → ไม่เขียนทับของคนอื่น (ON CONFLICT DO NOTHING)
+async function supaSetCache(songId, analyzed, overwrite = false) {
+  try {
+    const { error } = await supa.from('lyrics_cache').upsert(
+      { song_id: songId, data: analyzed },
+      { onConflict: 'song_id', ignoreDuplicates: !overwrite }
+    );
+    if (error) throw error;
+  } catch(e) { console.warn('supaSetCache:', e.message); }
 }
 async function supaGetPinned(nickname) {
   try {
@@ -263,52 +365,49 @@ async function supaSyncRecentBatch(nickname, songs) {
     );
   } catch(e){}
 }
-
-// ─── Kuromoji ─────────────────────────────────────────────────────
-function initKuromoji() {
-  return new Promise((resolve) => {
-    if (state.tokenizer) { resolve(state.tokenizer); return; }
-    // ใช้ unpkg แทน jsdelivr เพื่อแก้ปัญหา 406
-    kuromoji.builder({ dicPath: 'https://unpkg.com/kuromoji@0.1.2/dict' })
-      .build((err, tokenizer) => {
-        if (err) { console.warn('Kuromoji failed:', err); resolve(null); return; }
-        state.tokenizer = tokenizer;
-        resolve(tokenizer);
-      });
-  });
+// คลังคำศัพท์ส่วนตัว (ต้องสร้างตาราง saved_vocab ก่อน — ถ้ายังไม่มี แอปจะเก็บในเครื่องอย่างเดียว)
+async function supaGetVocab(nickname) {
+  const { data, error } = await supa.from('saved_vocab').select('vocab_key,data,updated_at').eq('user_nickname', nickname);
+  if (error) throw error;
+  return data || [];
 }
-function tokenizeLine(tokenizer, line) {
-  if (!tokenizer) return { furigana: [], tokens: [] };
-  const tokens = tokenizer.tokenize(line);
-  const furigana = [];
-  tokens.forEach(t => {
-    if (t.reading && /[一-龯]/.test(t.surface_form)) {
-      const hira = t.reading.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
-      furigana.push({ k: t.surface_form, r: hira });
-    }
-  });
-  return { furigana, tokens };
+async function supaSaveVocab(nickname, item) {
+  if (!nickname || !state.vocabCloudOK) return;
+  try {
+    const { error } = await supa.from('saved_vocab').upsert(
+      { user_nickname: nickname, vocab_key: item.key, data: item, updated_at: new Date(item.updated).toISOString() },
+      { onConflict: 'user_nickname,vocab_key' }
+    );
+    if (error) throw error;
+  } catch(e) { console.warn('saved_vocab ยังใช้ไม่ได้ (เก็บในเครื่องแทน):', e.message); state.vocabCloudOK = false; }
+}
+async function supaDeleteVocab(nickname, key) {
+  if (!nickname || !state.vocabCloudOK) return;
+  try { await supa.from('saved_vocab').delete().eq('user_nickname', nickname).eq('vocab_key', key); } catch(e) {}
 }
 
 // ─── DOM refs ─────────────────────────────────────────────────────
 const searchInput      = document.getElementById('searchInput');
 const clearBtn         = document.getElementById('clearBtn');
 const searchResults    = document.getElementById('searchResults');
-const emptyState       = document.getElementById('emptyState');
 const apikeySection    = document.getElementById('apikeySection');
 const pinnedSection    = document.getElementById('pinnedSection');
 const recentSection    = document.getElementById('recentSection');
+const vocabSection     = document.getElementById('vocabSection');
 const lyricsView       = document.getElementById('lyricsView');
 const dashboardWidgets = document.getElementById('dashboardWidgets');
 const backBtn          = document.getElementById('backBtn');
 const appLogo          = document.getElementById('appLogo');
+const wordSheet        = document.getElementById('wordSheet');
+const sheetBackdrop    = document.getElementById('sheetBackdrop');
 
 // ─── Init ─────────────────────────────────────────────────────────
 async function init() {
   renderApiKeySection();
   renderNicknameSection();
+  renderVocabSection();
   renderPinned();
-  if (state.nickname) { await syncRecentSearches(state.nickname); }
+  if (state.nickname) { await syncRecentSearches(state.nickname); syncVocab(state.nickname); }
   else { renderRecentSearches(); }
   bindJlptToggles();
 
@@ -325,40 +424,50 @@ async function init() {
   document.addEventListener('click', e => { if (!e.target.closest('.app-header')) hideSearchResults(); });
   backBtn.addEventListener('click', resetToDashboard);
   appLogo.addEventListener('click', resetToDashboard);
+  lyricsView.addEventListener('click', onLyricsClick);
+  sheetBackdrop.addEventListener('click', closeSheet);
 }
 
 // ─── Navigation ───────────────────────────────────────────────────
 function resetToDashboard() {
   state.currentSong = null;
+  state.view = null;
+  state.review = null;
+  closeSheet();
   lyricsView.innerHTML = '';
+  lyricsView.className = '';
   backBtn.style.display = 'none';
   dashboardWidgets.style.display = 'block';
-  emptyState.style.display = 'flex';
   hideSearchResults();
   searchInput.value = '';
   clearBtn.style.display = 'none';
   renderRecentSearches();
+  renderVocabSection();
   renderPinned();
+}
+function openPage() {
+  hideSearchResults();
+  closeSheet();
+  dashboardWidgets.style.display = 'none';
+  backBtn.style.display = 'flex';
+  window.scrollTo(0, 0);
 }
 
 // ─── JLPT Toggles ─────────────────────────────────────────────────
 function bindJlptToggles() {
   document.querySelectorAll('.jlpt-toggle').forEach(btn => {
     const lv = btn.dataset.lv;
-    if (state.jlptLevels.includes(lv)) btn.classList.add('active');
-    else btn.classList.remove('active');
+    btn.classList.toggle('active', state.jlptLevels.includes(lv));
     btn.addEventListener('click', () => {
       btn.classList.toggle('active');
       state.jlptLevels = [...document.querySelectorAll('.jlpt-toggle.active')].map(b => b.dataset.lv);
       if (!state.jlptLevels.length) { btn.classList.add('active'); state.jlptLevels = [lv]; }
-      localStorage.setItem('jlpt_levels', JSON.stringify(state.jlptLevels));
-      if (state.currentSong && state.cache[`${state.currentSong.id}_all`]) {
-        const d = state.cache[`${state.currentSong.id}_all`];
-        renderLyrics(d.lines, d.skips, state.currentSong.title, state.currentSong.artist, state.currentSong.id, true);
-      }
+      saveJSON('jlpt_levels', state.jlptLevels);
+      if (state.view) rerenderCurrent();
     });
   });
 }
+function levelVisible(lv) { return lv === 'NX' || state.jlptLevels.includes(lv); }
 
 // ─── API Key ──────────────────────────────────────────────────────
 function renderApiKeySection() {
@@ -386,14 +495,10 @@ function renderApiKeySection() {
 }
 function saveApiKey() {
   const val = document.getElementById('apiKeyInput').value.trim();
-  if (!val.startsWith('AIza') && !val.startsWith('sk-ant')) {
-    alert('API Key ไม่ถูกต้อง'); return;
-  }
-  state.apiKey = val; localStorage.setItem('claude_api_key', val); renderApiKeySection();
+  if (!val.startsWith('AIza') && !val.startsWith('sk-ant')) { alert('API Key ไม่ถูกต้อง'); return; }
+  state.apiKey = val; setLS('claude_api_key', val); renderApiKeySection();
 }
-function clearApiKey() {
-  state.apiKey = ''; localStorage.removeItem('claude_api_key'); renderApiKeySection();
-}
+function clearApiKey() { state.apiKey = ''; delLS('claude_api_key'); renderApiKeySection(); }
 
 // ─── Nickname ─────────────────────────────────────────────────────
 function renderNicknameSection() {
@@ -409,7 +514,7 @@ function renderNicknameSection() {
     sec.innerHTML = `
       <div class="apikey-section">
         <h3>👤 ตั้งชื่อผู้ใช้</h3>
-        <p>ใช้แยก playlist ของแต่ละคน เช่น "thana"</p>
+        <p>ใช้แยก playlist และคลังคำศัพท์ของแต่ละคน เช่น "thana"</p>
         <div class="apikey-row">
           <input type="text" id="nicknameInput" placeholder="ชื่อของคุณ..." autocomplete="off" maxlength="20">
           <button class="btn" onclick="saveNickname()">บันทึก</button>
@@ -420,14 +525,16 @@ function renderNicknameSection() {
 async function saveNickname() {
   const val = document.getElementById('nicknameInput')?.value.trim();
   if (!val) return;
-  state.nickname = val; localStorage.setItem('user_nickname', val);
+  state.nickname = val; setLS('user_nickname', val);
+  state.vocabCloudOK = true;
   renderNicknameSection(); renderPinned();
   await syncRecentSearches(val);
+  syncVocab(val);
 }
 function changeNickname() {
-  state.nickname = ''; localStorage.removeItem('user_nickname');
+  state.nickname = ''; delLS('user_nickname');
   renderNicknameSection(); renderPinned();
-  state.recentSearches = JSON.parse(localStorage.getItem('recent_searches') || '[]');
+  state.recentSearches = loadJSON('recent_searches', []);
   renderRecentSearches();
 }
 
@@ -435,14 +542,14 @@ function changeNickname() {
 async function syncRecentSearches(nickname) {
   if (!nickname) return;
   try {
-    let local = JSON.parse(localStorage.getItem('recent_searches') || '[]');
+    let local = loadJSON('recent_searches', []);
     const dbRows = await supaGetRecent(nickname);
     const dbMapped = dbRows.map(r => ({ id: r.song_id, title: r.title, artist: r.artist }));
     let merged = [...local];
     dbMapped.forEach(s => { if (!merged.some(m => m.id === s.id)) merged.push(s); });
     if (merged.length > 15) merged = merged.slice(0, 15);
     state.recentSearches = merged;
-    localStorage.setItem('recent_searches', JSON.stringify(merged));
+    saveJSON('recent_searches', merged);
     await supaSyncRecentBatch(nickname, merged);
     renderRecentSearches();
   } catch(e) { console.warn('sync recent failed:', e); renderRecentSearches(); }
@@ -451,8 +558,14 @@ function saveToRecentSearches(id, title, artist) {
   state.recentSearches = state.recentSearches.filter(s => s.id !== id);
   state.recentSearches.unshift({ id, title, artist });
   if (state.recentSearches.length > 15) state.recentSearches.pop();
-  localStorage.setItem('recent_searches', JSON.stringify(state.recentSearches));
+  saveJSON('recent_searches', state.recentSearches);
   if (state.nickname) supaAddRecent(state.nickname, { id, title, artist });
+}
+function songLevelBadge(id) {
+  const c = state.cache[`${id}_all`];
+  if (!c?.lines) return '';
+  const st = computeLevelStats(c.lines);
+  return st.estimate ? `<span class="mini-lv" style="color:var(--${st.estimate})">~${st.estimate}</span>` : '';
 }
 function renderRecentSearches() {
   if (!recentSection) return;
@@ -461,35 +574,36 @@ function renderRecentSearches() {
     <div class="recent-section">
       <div class="section-label">เพลงที่เคยเปิดดูล่าสุด</div>
       ${state.recentSearches.map(s => `
-        <div class="recent-item" onclick="loadSongById(${s.id},'${esc(s.title)}','${esc(s.artist)}')">
+        <div class="recent-item" onclick="loadSong(${Number(s.id)},${jsArg(s.title)},${jsArg(s.artist)})">
           <div class="recent-icon">🕒</div>
           <div class="recent-info">
             <div class="recent-title">${esc(s.title)}</div>
             <div class="recent-artist">${esc(s.artist)}</div>
           </div>
-          <button class="history-del-btn" onclick="event.stopPropagation();deleteRecentSearch(${s.id})" title="ลบ">✕</button>
+          ${songLevelBadge(s.id)}
+          <button class="history-del-btn" onclick="event.stopPropagation();deleteRecentSearch(${Number(s.id)})" title="ลบ">✕</button>
         </div>`).join('')}
     </div>`;
 }
 async function deleteRecentSearch(id) {
   state.recentSearches = state.recentSearches.filter(s => s.id !== id);
-  localStorage.setItem('recent_searches', JSON.stringify(state.recentSearches));
+  saveJSON('recent_searches', state.recentSearches);
   renderRecentSearches();
   if (state.nickname) await supaDeleteRecent(state.nickname, id);
 }
 
 // ─── Pinned ───────────────────────────────────────────────────────
 function isPinned(id) { return state.pinned.some(p => p.id === id); }
-async function togglePin(song) {
+async function togglePin(id, title, artist) {
   if (!state.nickname) { alert('ตั้งชื่อผู้ใช้ก่อนนะครับ'); return; }
-  if (isPinned(song.id)) await supaUnpin(state.nickname, song.id);
-  else await supaPin(state.nickname, song);
+  if (isPinned(id)) await supaUnpin(state.nickname, id);
+  else await supaPin(state.nickname, { id, title, artist });
   await renderPinned();
   const pb = document.getElementById('pin-btn');
-  if (pb) pb.textContent = isPinned(song.id) ? '📌' : '📍';
+  if (pb) pb.textContent = isPinned(id) ? '📌' : '📍';
 }
 async function renderPinned() {
-  if (!state.nickname) { pinnedSection.innerHTML = ''; return; }
+  if (!state.nickname) { state.pinned = []; pinnedSection.innerHTML = ''; return; }
   const songs = await supaGetPinned(state.nickname);
   state.pinned = songs.map(s => ({ id: s.song_id, title: s.title, artist: s.artist }));
   if (!songs.length) { pinnedSection.innerHTML = ''; return; }
@@ -497,13 +611,14 @@ async function renderPinned() {
     <div class="pinned-section">
       <div class="section-label">บันทึกไว้</div>
       ${songs.map(s => `
-        <div class="pinned-item" onclick="loadSongById(${s.song_id},'${esc(s.title)}','${esc(s.artist)}')">
+        <div class="pinned-item" onclick="loadSong(${Number(s.song_id)},${jsArg(s.title)},${jsArg(s.artist)})">
           <div class="pinned-icon">🎵</div>
           <div class="pinned-info">
             <div class="pinned-title">${esc(s.title)}</div>
             <div class="pinned-artist">${esc(s.artist)}</div>
           </div>
-          <button class="pin-btn pinned" onclick="event.stopPropagation();removePin(${s.song_id})">📌</button>
+          ${songLevelBadge(s.song_id)}
+          <button class="pin-btn pinned" onclick="event.stopPropagation();removePin(${Number(s.song_id)})">📌</button>
         </div>`).join('')}
     </div>`;
 }
@@ -521,56 +636,102 @@ function setSearchMode(mode) {
   const q = searchInput.value.trim();
   if (q.length >= 2) searchLRCLib(q);
 }
+const JP_RE = /[぀-ヿ一-龯]/;
+function isJapaneseSong(item) {
+  if (JP_RE.test(item.trackName || '')) return true;
+  const sample = (item.syncedLyrics || item.plainLyrics || '').slice(0, 200);
+  return JP_RE.test(sample);
+}
 async function searchLRCLib(q) {
   showSearchStatus('กำลังค้นหา...');
   try {
-    const url = state.searchMode === 'artist'
-      ? `https://lrclib.net/api/search?artist_name=${encodeURIComponent(q)}`
-      : `https://lrclib.net/api/search?q=${encodeURIComponent(q)}`;
-    const res = await fetch(url);
+    // LRCLib ต้องใช้ q= เสมอ แล้วค่อยกรองชื่อศิลปินฝั่งเครื่อง
+    const res = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(q)}`);
     if (!res.ok) throw new Error();
-    renderSearchResults((await res.json()).slice(0, 12));
+    let data = await res.json();
+    if (state.searchMode === 'artist') {
+      const qLower = q.toLowerCase();
+      const filtered = data.filter(i => i.artistName && i.artistName.toLowerCase().includes(qLower));
+      data = filtered.length > 0 ? filtered : data;
+    }
+    renderSearchResults(data.filter(isJapaneseSong).slice(0, 15));
   } catch { showSearchStatus('ค้นหาไม่ได้ ลองใหม่อีกครั้ง'); }
 }
 function showSearchStatus(msg) { searchResults.style.display = 'block'; searchResults.innerHTML = `<div class="search-status">${msg}</div>`; }
 function hideSearchResults() { searchResults.style.display = 'none'; searchResults.innerHTML = ''; }
 function renderSearchResults(items) {
-  if (!items?.length) { showSearchStatus('ไม่พบเพลง ลองค้นหาด้วยชื่ออื่น'); return; }
-  const withLyrics = items.filter(i => i.syncedLyrics || i.plainLyrics);
-  if (!withLyrics.length) { showSearchStatus('พบเพลงแต่ไม่มีเนื้อเพลงในฐานข้อมูล'); return; }
+  if (!items?.length) { showSearchStatus('ไม่พบเพลงญี่ปุ่น ลองค้นหาด้วยชื่อภาษาญี่ปุ่นหรือโรมาจิ'); return; }
   searchResults.style.display = 'block';
-  searchResults.innerHTML = withLyrics.map(item => `
-    <div class="search-result-item" onclick="loadSong(${item.id},'${esc(item.trackName)}','${esc(item.artistName)}')">
+  searchResults.innerHTML = items.map(item => {
+    const hasLyrics = item.syncedLyrics || item.plainLyrics;
+    const badge = state.cache[item.id + '_all']
+      ? '<span class="result-badge">✓ cached</span>'
+      : hasLyrics ? '<span class="result-badge" style="background:rgba(72,187,120,.15);color:var(--N5)">lyrics</span>' : '';
+    return `
+    <div class="search-result-item" onclick="loadSong(${Number(item.id)},${jsArg(item.trackName)},${jsArg(item.artistName)})">
       <div class="result-icon">🎵</div>
       <div class="result-info">
         <div class="result-title">${esc(item.trackName)}</div>
         <div class="result-artist">${esc(item.artistName)}</div>
       </div>
-      ${state.cache[item.id + '_all'] ? '<span class="result-badge">✓ cached</span>' : ''}
-    </div>`).join('');
+      ${badge}
+    </div>`;
+  }).join('');
 }
+
+// ─── Local lyrics cache (จำกัดจำนวน + ไม่ล้มเมื่อพื้นที่เต็ม) ─────
+function putLocalCache(key, data) {
+  state.cache[key] = { ...data, _at: Date.now() };
+  persistLocalCache();
+}
+function persistLocalCache() {
+  let entries = Object.entries(state.cache).sort((a, b) => (b[1]._at || 0) - (a[1]._at || 0));
+  if (entries.length > LOCAL_CACHE_MAX) entries = entries.slice(0, LOCAL_CACHE_MAX);
+  while (true) {
+    const obj = Object.fromEntries(entries);
+    try {
+      localStorage.setItem('lyrics_cache', JSON.stringify(obj));
+      state.cache = obj;
+      return;
+    } catch (e) {
+      if (entries.length <= 1) {
+        console.warn('พื้นที่เครื่องเต็ม — เก็บเพลงไว้เฉพาะในหน่วยความจำ (ข้อมูลยังอยู่บน Supabase)');
+        delLS('lyrics_cache');
+        state.cache = obj;
+        return;
+      }
+      entries = entries.slice(0, Math.max(1, Math.floor(entries.length / 2)));
+    }
+  }
+}
+function stripLocal(data) { const { _at, ...rest } = data; return rest; }
 
 // ─── Load Song ────────────────────────────────────────────────────
 async function loadSongById(id, title, artist) { loadSong(id, title, artist); }
-async function loadSong(id, title, artist) {
-  hideSearchResults();
+async function loadSong(id, title, artist, opts = {}) {
   searchInput.value = ''; clearBtn.style.display = 'none';
-  dashboardWidgets.style.display = 'none';
-  backBtn.style.display = 'flex';
+  openPage();
+  lyricsView.className = '';
+  state.review = null;
   state.currentSong = { id, title, artist };
-  saveToRecentSearches(id, title, artist);
+  if (!opts.fromSwipe) saveToRecentSearches(id, title, artist); // ปัดดูเพลงถัดไป ไม่สลับลำดับประวัติ
 
   const cacheKey = `${id}_all`;
-  if (state.cache[cacheKey]) {
+  if (!opts.force && state.cache[cacheKey]) {
     const c = state.cache[cacheKey];
-    renderLyrics(c.lines, c.skips, title, artist, id, true); return;
+    c._at = Date.now(); persistLocalCache();
+    state.tokenTotals = c.tokenTotals || null;
+    renderLyrics(c, title, artist, id, true); return;
   }
   showSkeleton(title, artist, id);
-  const supaCache = await supaGetCache(id);
-  if (supaCache) {
-    state.cache[cacheKey] = supaCache;
-    localStorage.setItem('lyrics_cache', JSON.stringify(state.cache));
-    renderLyrics(supaCache.lines, supaCache.skips, title, artist, id, true); return;
+  if (!opts.force) {
+    const supaCache = await supaGetCache(id);
+    if (supaCache) {
+      putLocalCache(cacheKey, supaCache);
+      state.tokenTotals = supaCache.tokenTotals || null;
+      if (state.currentSong?.id === id) renderLyrics(supaCache, title, artist, id, true);
+      return;
+    }
   }
 
   try {
@@ -582,34 +743,63 @@ async function loadSong(id, title, artist) {
     state.currentSkips = skips;
     if (!state.apiKey) { showError('ยังไม่ได้ใส่ API Key'); return; }
 
-    showProcessingBanner(title, 'กำลังโหลดคลังคำอ่านคันจิ (Kuromoji)...');
-    const tokenizer = await initKuromoji();
-    const tokenizedLines = rawLyrics.map(line => {
-      const { furigana, tokens } = tokenizeLine(tokenizer, line);
-      return { text: line, furigana, tokens };
-    });
+    showProcessingBanner(title, 'กำลังหา furigana จากเซิร์ฟเวอร์...');
+    let furiganaByLine;
+    try {
+      furiganaByLine = await tokenizeViaServer(rawLyrics);
+    } catch(e) {
+      console.error('Server tokenize failed:', e);
+      throw new Error('หา furigana ไม่สำเร็จ: ' + e.message);
+    }
 
-    showProcessingBanner(title, 'AI กำลังวิเคราะห์คำศัพท์และไวยากรณ์...');
-    const analyzed = await analyzeWithAI(tokenizedLines);
-    analyzed.forEach((line, i) => { if (tokenizedLines[i]) line.furigana = tokenizedLines[i].furigana; });
+    const { lines: analyzed, meta } = await analyzeWithAI(rawLyrics);
+    // ทุกอย่างผูกด้วยเลขบรรทัดของต้นฉบับ — ไม่มีการเลื่อนบรรทัด
+    analyzed.forEach((line, i) => { line.furigana = furiganaByLine[i]?.furigana || []; });
 
-    const cacheData = { lines: analyzed, skips: [...state.currentSkips] };
-    state.cache[cacheKey] = cacheData;
-    localStorage.setItem('lyrics_cache', JSON.stringify(state.cache));
-    await supaSetCache(id, cacheData);
-    renderLyrics(analyzed, [...state.currentSkips], title, artist, id, false);
+    const cacheData = {
+      v: 2,
+      lines: analyzed,
+      skips: [...state.currentSkips],
+      tokenTotals: state.tokenTotals,
+      meta
+    };
+    putLocalCache(cacheKey, cacheData);
+    await supaSetCache(id, cacheData, !!opts.force);
+    if (state.currentSong?.id === id) renderLyrics(cacheData, title, artist, id, false);
   } catch(err) {
-    showError(err.message || 'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง');
+    if (state.currentSong?.id === id) showError(err.message || 'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง');
   }
+}
+function reanalyze() {
+  const s = state.currentSong;
+  if (!s) return;
+  if (!confirm('วิเคราะห์เพลงนี้ใหม่ทั้งหมด?\nจะใช้ token เท่ากับการเปิดเพลงใหม่หนึ่งครั้ง')) return;
+  delete state.cache[`${s.id}_all`];
+  persistLocalCache();
+  loadSong(s.id, s.title, s.artist, { force: true, fromSwipe: true });
+}
+
+// ─── Server-side tokenize via Supabase Edge Function ──────────────
+const TOKENIZE_ENDPOINT = `${SUPA_URL}/functions/v1/Tokenize`;
+async function tokenizeViaServer(lines) {
+  const res = await fetch(TOKENIZE_ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${SUPA_KEY}`, 'apikey': SUPA_KEY },
+    body: JSON.stringify({ lines })
+  });
+  if (!res.ok) { const errText = await res.text(); throw new Error(`HTTP ${res.status}: ${errText}`); }
+  const data = await res.json();
+  if (!data.result) throw new Error(data.error || 'no result');
+  return data.result; // [{furigana:[{k,r},...]}, ...]
 }
 
 function extractPlainLyrics(raw) {
   if (!raw) return { lines: [], skips: new Set() };
   const seen = new Set(), skips = new Set();
-  const allLines = raw.split('\n').map(l => l.replace(/^\[\d+:\d+\.\d+\]\s?/, '').trim());
+  const allLines = raw.split('\n').map(l => l.replace(/^\[\d+:\d+(?:\.\d+)?\]\s?/, '').trim());
   let outputIdx = 0, lines = [], prevSkipped = false;
   allLines.forEach(line => {
-    if (line.length <= 1 || !/[\u3040-\u30FF\u4E00-\u9FAF]/.test(line)) return;
+    if (line.length <= 1 || !/[぀-ヿ一-龯]/.test(line)) return;
     if (seen.has(line)) { prevSkipped = true; return; }
     seen.add(line);
     if (prevSkipped) skips.add(outputIdx);
@@ -618,332 +808,781 @@ function extractPlainLyrics(raw) {
   return { lines, skips };
 }
 
-// ─── AI: Claude Opus 4 แปลประโยค + Sonnet 4 วิเคราะห์ vocab/grammar ──
-function isGeminiKey(key) { return key.startsWith('AIza'); }
+// ═══════════════════════════════════════════════════════════════════
+//  AI: แปลประโยค (Opus) + วิเคราะห์คำศัพท์/ไวยากรณ์ (Sonnet) หรือ Gemini
+//  ทุกบรรทัดมีเลขกำกับ แล้วจับคู่กลับด้วยเลขบรรทัด + ตรวจว่าคำศัพท์อยู่ในบรรทัดจริง
+// ═══════════════════════════════════════════════════════════════════
+function isGeminiKey(key) { return (key || '').startsWith('AIza'); }
 
-// Opus 4: แปลเนื้อเพลงทุกบรรทัดพร้อมกัน (1 call)
-async function translateWithOpus(lines) {
-  if (isGeminiKey(state.apiKey)) return null; // Gemini ไม่มี Opus ข้ามไปเลย
-  const lyricsText = lines.join('\n');
-  const prompt = `แปลเนื้อเพลงภาษาญี่ปุ่นต่อไปนี้เป็นภาษาไทยทีละบรรทัด โดยรักษาความหมาย อารมณ์ และบริบทเพลงไว้ให้ครบ ตอบเป็น JSON array ของ string เท่านั้น ห้ามมีข้อความอื่น
-
-เนื้อเพลง (${lines.length} บรรทัด):
-${lyricsText}
-
-ตัวอย่างรูปแบบที่ต้องการ:
-["แปลบรรทัดที่ 1", "แปลบรรทัดที่ 2", ...]
-
-กฎ: ต้องมีครบ ${lines.length} items เรียงตามลำดับเดิมทุกบรรทัด ส่ง JSON array เท่านั้น`;
-
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': state.apiKey,
-      'anthropic-version': '2023-06-01',
-      'anthropic-dangerous-direct-browser-access': 'true',
-    },
-    body: JSON.stringify({
-      model: 'claude-opus-4-8',
-      max_tokens: 4096,
-      messages: [{ role: 'user', content: prompt }]
-    })
-  });
-  if (!res.ok) { const err = await res.json(); throw new Error(`Opus Error: ${err.error?.message}`); }
-  const data = await res.json();
-  const text = data.content[0]?.text || '';
-  let clean = text.replace(/```json\n?/g, '').replace(/```/g, '').trim();
-  const match = clean.match(/\[[\s\S]*\]/);
-  if (match) clean = match[0];
-  return JSON.parse(clean); // string[]
+function addTokens(bucket, inp, out) {
+  if (!state.tokenTotals) return;
+  state.tokenTotals[bucket].in += inp || 0;
+  state.tokenTotals[bucket].out += out || 0;
 }
 
-// Sonnet 4 batch: วิเคราะห์ vocab + grammar อย่างเดียว (ไม่ขอ translation)
-function buildAnalysisPrompt(lines) {
-  return `คุณเป็นผู้เชี่ยวชาญภาษาญี่ปุ่น วิเคราะห์เนื้อเพลงต่อไปนี้ ตอบเป็น JSON array เท่านั้น ห้ามมีข้อความอื่น
-
-เนื้อเพลง:
-${lines.join('\n')}
-
-รูปแบบที่ต้องการ:
-[
-  {
-    "id": 1,
-    "text": "บรรทัดเพลงต้นฉบับ ห้ามเปลี่ยนแปลง",
-    "vocab": [
-      {"word": "คำที่ปรากฏในเพลง", "dict": "รูป dictionary form", "mean": "คำแปลไทย", "lv": "N5"}
-    ],
-    "grammar": {"text": "pattern ไวยากรณ์", "exp": "คำอธิบายภาษาไทย", "lv": "N4"}
+// เรียก Claude — ถ้ารุ่นแรกถูกปลด (404) จะลองรุ่นถัดไปในรายการ
+async function callClaude(models, prompt, effort, maxTokens) {
+  let lastErr;
+  for (const model of models) {
+    const body = { model, max_tokens: maxTokens, messages: [{ role: 'user', content: prompt }] };
+    if (effort) body.output_config = { effort };
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': state.apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) {
+      let msg = `HTTP ${res.status}`;
+      try { const err = await res.json(); msg = err.error?.message || msg; } catch {}
+      lastErr = new Error(`Claude (${model}): ${msg}`);
+      if (res.status === 404) { console.warn(lastErr.message, '→ ลองรุ่นถัดไป'); continue; }
+      lastErr.fatal = true;
+      throw lastErr;
+    }
+    const data = await res.json();
+    if (data.usage) addTokens(model.includes('opus') ? 'opus' : 'sonnet', data.usage.input_tokens, data.usage.output_tokens);
+    // รุ่นใหม่อาจส่ง thinking block มาก่อน → เลือกเฉพาะส่วนที่เป็นข้อความ
+    return (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
   }
-]
-
-กฎเหล็ก:
-1. text — ต้องตรงต้นฉบับ ห้ามตกหล่น ต้องมีครบ ${lines.length} items
-2. lv — N5/N4/N3/N2/N1 เท่านั้น
-3. grammar ที่ไม่มีให้ใส่ null
-4. vocab.word ต้องเป็น surface form ที่ปรากฏในเพลงจริง
-5. ส่ง JSON array ล้วน ห้ามมี markdown หรือ backtick`;
-}
-
-async function callSonnet(prompt) {
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': state.apiKey,
-      'anthropic-version': '2023-06-01',
-      'anthropic-dangerous-direct-browser-access': 'true',
-    },
-    body: JSON.stringify({ model: 'claude-sonnet-4-6', max_tokens: 16000, messages: [{ role: 'user', content: prompt }] })
-  });
-  if (!res.ok) { const err = await res.json(); throw new Error(`Sonnet Error: ${err.error?.message}`); }
-  const data = await res.json();
-  if (data.usage) state.lastTokenUsage = data.usage;
-  return data.content[0]?.text || '';
+  if (lastErr) lastErr.fatal = true;
+  throw lastErr || new Error('ไม่มีรุ่นโมเดลให้เรียก');
 }
 
 async function callGemini(prompt) {
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${state.apiKey}`,
-    { method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ contents:[{parts:[{text:prompt}]}], generationConfig:{maxOutputTokens:8192,temperature:0.1,responseMimeType:'application/json'} }) }
-  );
-  if (!res.ok) { const err = await res.json(); throw new Error(`Gemini Error: ${err.error?.message}`); }
-  const data = await res.json();
-  return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-}
-
-function parseJSONResponse(text) {
-  let clean = text.replace(/```json\n?/g, '').replace(/```/g, '').trim();
-  const match = clean.match(/\[[\s\S]*\]/);
-  if (match) clean = match[0];
-  return JSON.parse(clean);
-}
-
-async function analyzeWithAI(tokenizedLines) {
-  const allLines = tokenizedLines.map(l => l.text);
-  const BATCH = 20;
-  const totalBatches = Math.ceil(allLines.length / BATCH);
-
-  // ── Step 1: Opus 4 แปลทั้งเพลงพร้อมกัน (Claude เท่านั้น) ──
-  let translations = null;
-  if (!isGeminiKey(state.apiKey)) {
-    showProcessingBanner(state.currentSong?.title || '', '✦ Opus 4 กำลังแปลเนื้อเพลง...');
-    try {
-      translations = await translateWithOpus(allLines);
-    } catch(e) {
-      console.warn('Opus translation failed, fallback to Sonnet:', e);
-      translations = null;
+  let lastErr;
+  for (const model of MODELS.gemini) {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${state.apiKey}`,
+      { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 16384, temperature: 0.1, responseMimeType: 'application/json' } }) }
+    );
+    if (!res.ok) {
+      let msg = `HTTP ${res.status}`;
+      try { const err = await res.json(); msg = err.error?.message || msg; } catch {}
+      lastErr = new Error(`Gemini (${model}): ${msg}`);
+      if (res.status === 404) { console.warn(lastErr.message, '→ ลองรุ่นถัดไป'); continue; }
+      lastErr.fatal = true;
+      throw lastErr;
     }
+    const data = await res.json();
+    if (data.usageMetadata) addTokens('gemini', data.usageMetadata.promptTokenCount, (data.usageMetadata.candidatesTokenCount || 0) + (data.usageMetadata.thoughtsTokenCount || 0));
+    const parts = data.candidates?.[0]?.content?.parts || [];
+    return parts.filter(p => !p.thought).map(p => p.text || '').join('');
   }
-
-  // ── Step 2: Sonnet 4 (หรือ Gemini) วิเคราะห์ vocab/grammar เป็น batch ──
-  const results = [];
-  for (let i = 0; i < allLines.length; i += BATCH) {
-    const batchLines = allLines.slice(i, i + BATCH);
-    const batchNum = Math.floor(i / BATCH) + 1;
-    showProcessingBanner(state.currentSong?.title || '',
-      `${isGeminiKey(state.apiKey) ? '✦ Gemini' : '✦ Sonnet 4'} วิเคราะห์คำศัพท์... (ชุดที่ ${batchNum}/${totalBatches})`);
-
-    const prompt = isGeminiKey(state.apiKey)
-      ? buildAnalysisPromptWithTranslation(batchLines) // Gemini ต้องขอ translation ด้วย
-      : buildAnalysisPrompt(batchLines);
-
-    let text = '';
-    try {
-      text = isGeminiKey(state.apiKey) ? await callGemini(prompt) : await callSonnet(prompt);
-      results.push(...parseJSONResponse(text));
-    } catch(e) {
-      console.error(`Batch ${batchNum} failed:`, e, '\nRaw:', text);
-      throw new Error(`วิเคราะห์ชุดที่ ${batchNum} ไม่สำเร็จ: ${e.message}`);
-    }
-  }
-
-  // ── Step 3: ใส่คำแปลจาก Opus กลับเข้าไปใน results ──
-  if (translations) {
-    results.forEach((line, i) => { line.th = translations[i] || ''; });
-  }
-
-  return results;
+  if (lastErr) lastErr.fatal = true;
+  throw lastErr || new Error('ไม่มีรุ่นโมเดลให้เรียก');
 }
 
-// Gemini version ต้องขอ translation ด้วยในคำสั่งเดียว
-function buildAnalysisPromptWithTranslation(lines) {
-  return `คุณเป็นผู้เชี่ยวชาญภาษาญี่ปุ่น วิเคราะห์เนื้อเพลงต่อไปนี้ ตอบเป็น JSON array เท่านั้น ห้ามมีข้อความอื่น
+// แปลง JSON จาก AI แบบทนทาน (ตัด ``` และข้อความเกินออก)
+function parseJSONLoose(text) {
+  let clean = (text || '').replace(/```json\s*/gi, '').replace(/```/g, '').trim();
+  try { return JSON.parse(clean); } catch {}
+  const starts = [clean.indexOf('['), clean.indexOf('{')].filter(i => i >= 0);
+  if (!starts.length) throw new Error('ไม่พบ JSON ในคำตอบ');
+  const s = Math.min(...starts);
+  const e = Math.max(clean.lastIndexOf(']'), clean.lastIndexOf('}'));
+  return JSON.parse(clean.slice(s, e + 1));
+}
 
-เนื้อเพลง:
-${lines.join('\n')}
+function numbered(idxs, lines) { return idxs.map(i => `${i + 1}|${lines[i]}`).join('\n'); }
 
-รูปแบบที่ต้องการ:
+function buildTranslatePrompt(idxs, lines) {
+  return `แปลเนื้อเพลงภาษาญี่ปุ่นต่อไปนี้เป็นภาษาไทยทีละบรรทัด รักษาความหมาย อารมณ์ และบริบทของทั้งเพลง ให้อ่านเป็นภาษาไทยที่เป็นธรรมชาติ
+
+เนื้อเพลง (รูปแบบ: เลขบรรทัด|ข้อความ):
+${numbered(idxs, lines)}
+
+ตอบเป็น JSON object เท่านั้น โดย key คือเลขบรรทัด value คือคำแปล เช่น
+{"${idxs[0] + 1}": "คำแปลบรรทัดนี้"}
+
+กฎ: ต้องมีครบทุกเลขบรรทัดข้างบน (${idxs.length} บรรทัด) ห้ามรวมหรือข้ามบรรทัด ห้ามมีข้อความอื่นนอก JSON`;
+}
+
+function buildAnalysisPrompt(idxs, lines, withTranslation) {
+  return `คุณเป็นครูสอนภาษาญี่ปุ่นสำหรับผู้เรียนชาวไทย วิเคราะห์เนื้อเพลงต่อไปนี้
+
+เนื้อเพลง (รูปแบบ: เลขบรรทัด|ข้อความ):
+${numbered(idxs, lines)}
+
+ตอบเป็น JSON array เท่านั้น หนึ่ง item ต่อหนึ่งบรรทัด:
 [
   {
-    "id": 1,
-    "text": "บรรทัดเพลงต้นฉบับ ห้ามเปลี่ยนแปลง",
-    "th": "คำแปลภาษาไทยทั้งบรรทัดแบบสละสลวย",
+    "id": 1,${withTranslation ? '\n    "th": "คำแปลภาษาไทยทั้งบรรทัดแบบสละสลวย",' : ''}
     "vocab": [
-      {"word": "คำที่ปรากฏในเพลง", "dict": "รูป dictionary form", "mean": "คำแปลไทย", "lv": "N5"}
+      {"word": "คำที่ปรากฏในบรรทัดนี้ตรงตัวอักษร", "dict": "รูป dictionary form", "mean": "ความหมายภาษาไทย", "lv": "N4"}
     ],
-    "grammar": {"text": "pattern ไวยากรณ์", "exp": "คำอธิบายภาษาไทย", "lv": "N4"}
+    "grammar": [
+      {"text": "รูปไวยากรณ์ที่ปรากฏในบรรทัด เช่น ている", "exp": "คำอธิบายภาษาไทยสั้นๆ", "lv": "N4"}
+    ]
   }
 ]
 
 กฎเหล็ก:
-1. text — ต้องตรงต้นฉบับ ต้องมีครบ ${lines.length} items
-2. lv — N5/N4/N3/N2/N1 เท่านั้น  
-3. grammar ที่ไม่มีให้ใส่ null
-4. vocab.word ต้องเป็น surface form ที่ปรากฏในเพลงจริง
-5. ส่ง JSON array ล้วน ห้ามมี markdown`;
+1. id = เลขบรรทัดตามที่ให้ไว้ ต้องมีครบ ${idxs.length} items (เลข ${idxs[0] + 1} ถึง ${idxs[idxs.length - 1] + 1}) ห้ามรวมหรือข้ามบรรทัด
+2. vocab.word ต้องเป็นตัวอักษรที่ปรากฏในบรรทัดนั้นจริงทุกตัว (surface form เช่น 察して ไม่ใช่ 察する) ส่วนรูปพจนานุกรมใส่ใน dict
+3. mean ห้ามว่าง ต้องเป็นภาษาไทย
+4. lv ต้องเป็น N5, N4, N3, N2 หรือ N1 อย่างใดอย่างหนึ่งเท่านั้น ตามระดับ JLPT มาตรฐาน
+5. ไม่ต้องใส่คำช่วยพื้นฐาน (は が を に の で と も)
+6. grammar เป็น array ใส่ได้ 0–3 รูปแบบต่อบรรทัด ถ้าไม่มีให้ใส่ []
+7. ส่ง JSON ล้วน ห้ามมี markdown หรือข้อความอื่น`;
+}
+
+const jpNorm = s => (s || '').normalize('NFKC').replace(/\s+/g, '');
+function normLevel(lv) {
+  const m = String(lv || '').toUpperCase().match(/N\s*([1-5])/);
+  return m ? 'N' + m[1] : 'NX';
+}
+function normGrammar(g) {
+  const arr = Array.isArray(g) ? g : (g && typeof g === 'object' ? [g] : []);
+  return arr.filter(x => x && x.text).map(x => ({ text: String(x.text), exp: String(x.exp || ''), lv: normLevel(x.lv) }));
+}
+function cleanAnalysis(item) {
+  const vocab = (Array.isArray(item?.vocab) ? item.vocab : [])
+    .filter(v => v && v.word)
+    .map(v => ({ word: String(v.word).trim(), dict: String(v.dict || '').trim(), mean: String(v.mean || '').trim(), lv: normLevel(v.lv) }));
+  return { vocab, grammar: normGrammar(item?.grammar) };
+}
+// คำศัพท์อย่างน้อยครึ่งหนึ่งต้องอยู่ในบรรทัดจริง ไม่งั้นถือว่าจับคู่ผิดบรรทัด
+function fitsLine(analysis, line) {
+  if (!analysis.vocab.length) return true;
+  const L = jpNorm(line);
+  const hit = analysis.vocab.filter(v => L.includes(jpNorm(v.word))).length;
+  return hit * 2 >= analysis.vocab.length;
+}
+
+async function analyzeWithAI(lines) {
+  state.tokenTotals = { opus: { in: 0, out: 0 }, sonnet: { in: 0, out: 0 }, gemini: { in: 0, out: 0 } };
+  const gem = isGeminiKey(state.apiKey);
+  const n = lines.length;
+  const analysis = new Array(n).fill(null);
+  const th = new Array(n).fill('');
+  const title = state.currentSong?.title || '';
+  const all = [...Array(n).keys()];
+  const chunk = (arr, size) => { const out = []; for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size)); return out; };
+
+  async function translate(idxs, models) {
+    const text = gem ? await callGemini(buildTranslatePrompt(idxs, lines))
+                     : await callClaude(models, buildTranslatePrompt(idxs, lines), EFFORT.translate, 12000);
+    const obj = parseJSONLoose(text);
+    if (Array.isArray(obj)) {               // เผื่อ AI ตอบเป็น array — ใช้ได้เฉพาะเมื่อจำนวนตรง
+      if (obj.length === idxs.length) idxs.forEach((i, k) => { if (typeof obj[k] === 'string') th[i] = obj[k].trim(); });
+      return;
+    }
+    idxs.forEach(i => { const t = obj[String(i + 1)]; if (typeof t === 'string' && t.trim()) th[i] = t.trim(); });
+  }
+
+  async function analyze(idxs) {
+    const text = gem ? await callGemini(buildAnalysisPrompt(idxs, lines, true))
+                     : await callClaude(MODELS.analyze, buildAnalysisPrompt(idxs, lines, false), EFFORT.analyze, 24000);
+    const arr = parseJSONLoose(text);
+    if (!Array.isArray(arr)) throw new Error('รูปแบบคำตอบไม่ใช่ array');
+    arr.forEach(item => {
+      const i = Number(item?.id) - 1;
+      if (!idxs.includes(i)) return;
+      const a = cleanAnalysis(item);
+      if (!fitsLine(a, lines[i])) { console.warn(`บรรทัด ${i + 1}: คำศัพท์ไม่ตรงกับบรรทัด — จะถามใหม่`); return; }
+      analysis[i] = a;
+      if (gem && typeof item.th === 'string' && item.th.trim()) th[i] = item.th.trim();
+    });
+  }
+
+  // ── 1) แปลทั้งเพลง (Claude: Opus) ──
+  if (!gem) {
+    showProcessingBanner(title, '✦ Opus กำลังแปลเนื้อเพลง...');
+    try { await translate(all, MODELS.translate); }
+    catch (e) { if (e.fatal) throw e; console.warn('แปลรอบแรกไม่สำเร็จ:', e); }
+  }
+
+  // ── 2) วิเคราะห์ทีละ 20 บรรทัด ──
+  const batches = chunk(all, 20);
+  for (let b = 0; b < batches.length; b++) {
+    showProcessingBanner(title, `${gem ? '✦ Gemini' : '✦ Sonnet'} วิเคราะห์คำศัพท์... (ชุดที่ ${b + 1}/${batches.length})`);
+    try { await analyze(batches[b]); }
+    catch (e) { if (e.fatal) throw e; console.warn(`ชุดที่ ${b + 1} อ่านไม่ได้ — จะถามใหม่:`, e); }
+  }
+
+  // ── 3) ถามซ้ำเฉพาะบรรทัดที่ขาด (1 รอบ) ──
+  const missA = all.filter(i => !analysis[i]);
+  if (missA.length) {
+    showProcessingBanner(title, `กำลังวิเคราะห์ซ้ำ ${missA.length} บรรทัดที่ขาด...`);
+    for (const part of chunk(missA, 20)) {
+      try { await analyze(part); } catch (e) { if (e.fatal) throw e; console.warn('วิเคราะห์ซ้ำไม่สำเร็จ:', e); }
+    }
+  }
+  const missT = all.filter(i => !th[i]);
+  if (missT.length) {
+    showProcessingBanner(title, `กำลังแปลซ้ำ ${missT.length} บรรทัดที่ขาด...`);
+    try { await translate(missT, MODELS.translate.slice(1).length ? MODELS.translate.slice(1) : MODELS.translate); }
+    catch (e) { if (e.fatal) throw e; console.warn('แปลซ้ำไม่สำเร็จ:', e); }
+  }
+
+  const missingAnalysis = all.filter(i => !analysis[i]).length;
+  const missingTh = all.filter(i => !th[i]).length;
+  if (missingAnalysis === n) throw new Error('AI วิเคราะห์ไม่สำเร็จ ลองกดเปิดเพลงใหม่อีกครั้ง');
+
+  return {
+    lines: lines.map((text, i) => ({ text, th: th[i], ...(analysis[i] || { vocab: [], grammar: [] }) })),
+    meta: { missingTh, missingAnalysis, provider: gem ? 'gemini' : 'claude' }
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Furigana: ใส่คำอ่านเฉพาะตัวคันจิ ไม่ครอบโอคุริงานะ (晴れ → 晴[は]れ)
+// ═══════════════════════════════════════════════════════════════════
+const toHira = s => (s || '').replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+const isKanaChar = c => /[ぁ-ゖァ-ヺー]/.test(c);
+const hasKanji = s => /[一-龯々〆ヵヶ]/.test(s || '');
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function splitRuby(k, r) {
+  const read = toHira(r || '');
+  if (!hasKanji(k) || !read) return [{ t: k, ruby: null }];
+  const runs = [];
+  for (const ch of k) {
+    const kana = isKanaChar(ch);
+    if (runs.length && runs[runs.length - 1].kana === kana) runs[runs.length - 1].t += ch;
+    else runs.push({ t: ch, kana });
+  }
+  if (runs.length === 1) return [{ t: k, ruby: read }];
+  const pattern = '^' + runs.map(x => x.kana ? reEsc(toHira(x.t)) : '(.+?)').join('') + '$';
+  const m = read.match(new RegExp(pattern));
+  if (!m) return [{ t: k, ruby: read }];
+  let g = 1;
+  return runs.map(x => x.kana ? { t: x.t, ruby: null } : { t: x.t, ruby: m[g++] });
+}
+
+// ใส่ ruby ลงในข้อความธรรมดา (ทำบน plain text ก่อน แล้วค่อย render)
+function applyFurigana(segText, furigana) {
+  let parts = [{ t: segText, done: false }];
+  furigana.forEach(({ k, r }) => {
+    if (!k) return;
+    const next = [];
+    let used = false;
+    parts.forEach(p => {
+      if (p.done || used) { next.push(p); return; }
+      const idx = p.t.indexOf(k);
+      if (idx === -1) { next.push(p); return; }
+      if (idx > 0) next.push({ t: p.t.slice(0, idx), done: false });
+      splitRuby(k, r).forEach(s => next.push({ t: s.t, ruby: s.ruby, done: true }));
+      const rest = p.t.slice(idx + k.length);
+      if (rest) next.push({ t: rest, done: false });
+      used = true;
+    });
+    parts = next;
+  });
+  return parts;
+}
+function sortedFurigana(line) {
+  return [...(line.furigana || [])].filter(f => f && f.k).sort((a, b) => b.k.length - a.k.length);
+}
+function rubyHTML(parts) {
+  return parts.map(p => p.ruby ? `<ruby>${esc(p.t)}<rt>${esc(p.ruby)}</rt></ruby>` : esc(p.t)).join('');
+}
+// คำอ่านของคำศัพท์ จาก furigana ของบรรทัดนั้น
+function readingOf(word, line) {
+  if (!hasKanji(word)) return '';
+  const parts = applyFurigana(word, sortedFurigana(line));
+  if (parts.some(p => !p.ruby && hasKanji(p.t))) return '';
+  return parts.map(p => p.ruby || toHira(p.t)).join('');
+}
+
+// ─── Highlight + furigana (highlight ก่อน → furigana ทีหลัง) ─────
+function grammarSearchText(t) {
+  const pieces = String(t || '').normalize('NFKC').split(/[^぀-ヿ一-龯々]+/).filter(Boolean);
+  const best = pieces.sort((a, b) => b.length - a.length)[0] || '';
+  return best.length >= 2 ? best : '';
+}
+function buildJpDisplay(line, rowIdx) {
+  const text = line.text || '';
+  if (!text) return '';
+  const hl = [];
+  (line.vocab || []).forEach((v, vi) => {
+    if (!v.word || !levelVisible(v.lv)) return;
+    hl.push({ w: v.word, lv: v.lv, attr: `data-r="${rowIdx}" data-v="${vi}"`, all: [...v.word].length >= 2 });
+  });
+  normGrammar(line.grammar).forEach((g, gi) => {
+    if (!levelVisible(g.lv)) return;
+    const pat = grammarSearchText(g.text);
+    if (pat) hl.push({ w: pat, lv: g.lv, attr: `data-r="${rowIdx}" data-g="${gi}"`, all: false });
+  });
+  hl.sort((a, b) => b.w.length - a.w.length);
+
+  let segs = [{ t: text, h: null }];
+  hl.forEach(h => {
+    let used = false;
+    const next = [];
+    segs.forEach(seg => {
+      if (seg.h) { next.push(seg); return; }
+      let rest = seg.t;
+      while (rest) {
+        const idx = (used && !h.all) ? -1 : rest.indexOf(h.w);
+        if (idx === -1) { next.push({ t: rest, h: null }); break; }
+        if (idx > 0) next.push({ t: rest.slice(0, idx), h: null });
+        next.push({ t: h.w, h });
+        used = true;
+        rest = rest.slice(idx + h.w.length);
+      }
+    });
+    segs = next;
+  });
+
+  const furi = sortedFurigana(line);
+  return segs.map(seg => {
+    const inner = rubyHTML(applyFurigana(seg.t, furi));
+    return seg.h ? `<span class="hl color-${seg.h.lv}" ${seg.h.attr}>${inner}</span>` : inner;
+  }).join('');
+}
+
+// ─── ระดับความยากของเพลง ──────────────────────────────────────────
+function computeLevelStats(lines) {
+  const seen = new Map();
+  (lines || []).forEach(l => (l.vocab || []).forEach(v => {
+    if (!v?.word) return;
+    const key = v.dict || v.word;
+    if (!seen.has(key)) seen.set(key, normLevel(v.lv));
+  }));
+  const counts = { N5: 0, N4: 0, N3: 0, N2: 0, N1: 0 };
+  let total = 0;
+  seen.forEach(lv => { if (counts[lv] !== undefined) { counts[lv]++; total++; } });
+  let estimate = null, cum = 0;
+  if (total) for (const lv of LEVELS) { cum += counts[lv]; if (cum / total >= 0.85) { estimate = lv; break; } }
+  return { counts, total, estimate };
+}
+function renderLevelBlock(lines) {
+  const st = computeLevelStats(lines);
+  if (!st.total) return '';
+  const bar = LEVELS.filter(lv => st.counts[lv]).map(lv =>
+    `<span style="width:${(st.counts[lv] / st.total * 100).toFixed(1)}%;background:var(--${lv})"></span>`).join('');
+  const txt = LEVELS.filter(lv => st.counts[lv]).map(lv => `<span style="color:var(--${lv})">${lv} ${st.counts[lv]}</span>`).join(' · ');
+  return `<div class="lv-bar">${bar}</div>
+    <div class="lv-text">ระดับโดยประมาณ <b style="color:var(--${st.estimate})">${st.estimate}</b> (รู้คำถึงระดับนี้ ≈ 85% ของเพลง) · ${txt}</div>`;
+}
+
+function renderTokenChips(totals) {
+  if (!totals) return '';
+  const chips = [];
+  let grandTotal = 0;
+  const add = (key, label, color) => {
+    const t = totals[key];
+    if (!t || !(t.in || t.out)) return;
+    const sum = t.in + t.out; grandTotal += sum;
+    chips.push(`<span class="meta-chip" style="color:${color}">🔢 ${label}: ${sum.toLocaleString()}</span>`);
+  };
+  add('opus', 'Opus', '#fbbf24');
+  add('sonnet', 'Sonnet', '#60a5fa');
+  add('gemini', 'Gemini', '#a78bfa');
+  if (chips.length > 1) chips.push(`<span class="meta-chip" style="font-weight:600">Σ ${grandTotal.toLocaleString()}</span>`);
+  return chips.join('');
 }
 
 // ─── Render helpers ───────────────────────────────────────────────
+function songHeaderTop(title, artist, id) {
+  return `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+        <div style="min-width:0"><div class="song-title">${esc(title)}</div><div class="song-artist">${esc(artist)}</div></div>
+        <div style="display:flex;gap:2px;flex-shrink:0">
+          <button class="pin-btn ${isPinned(id) ? 'pinned' : ''}" id="pin-btn" title="บันทึกเพลง" onclick="togglePin(${Number(id)},${jsArg(title)},${jsArg(artist)})">${isPinned(id) ? '📌' : '📍'}</button>
+        </div>
+      </div>`;
+}
 function showSkeleton(title, artist, id) {
   lyricsView.innerHTML = `
-    <div class="song-header">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
-        <div><div class="song-title">${esc(title)}</div><div class="song-artist">${esc(artist)}</div></div>
-        <button class="pin-btn ${isPinned(id)?'pinned':''}" id="pin-btn" onclick="togglePin({id:${id},title:'${esc(title)}',artist:'${esc(artist)}'})">
-          ${isPinned(id)?'📌':'📍'}
-        </button>
-      </div>
-    </div>
+    <div class="song-header">${songHeaderTop(title, artist, id)}</div>
     <div class="processing-banner"><div class="spinner"></div><span>กำลังดึงเนื้อเพลง...</span></div>
-    ${Array(4).fill(0).map(()=>`<div class="skeleton-row"><div class="skeleton-line sk-jp"></div><div class="skeleton-line sk-th"></div></div>`).join('')}`;
+    ${Array(4).fill(0).map(() => `<div class="skeleton-row"><div class="skeleton-line sk-jp"></div><div class="skeleton-line sk-th"></div></div>`).join('')}`;
 }
 function showProcessingBanner(title, msg) {
   const el = lyricsView.querySelector('.processing-banner');
-  if (el) el.innerHTML = `<div class="spinner"></div><span>${msg}</span>`;
+  if (el) el.innerHTML = `<div class="spinner"></div><span>${esc(msg)}</span>`;
 }
 function showError(msg) {
   lyricsView.innerHTML = `<div class="error-banner">⚠️ ${esc(msg)}</div><div class="empty-state" style="padding:30px 0;"><p>ลองค้นหาเพลงอื่น หรือตรวจสอบ API Key</p></div>`;
 }
 
-function buildJpDisplay(line) {
-  const text = line.text || '';
-  if (!text) return '';
-  const furigana = [...(line.furigana||[])].sort((a,b)=>b.k.length-a.k.length);
-  const highlights = [];
-  (line.vocab||[]).forEach(v=>{ if(v.word&&state.jlptLevels.includes(v.lv)) highlights.push({w:v.word,lv:v.lv}); });
-  if (line.grammar?.text && state.jlptLevels.includes(line.grammar.lv)) {
-    const pat = line.grammar.text.replace(/^[～〜]/,'');
-    if (pat) highlights.push({w:pat,lv:line.grammar.lv});
-  }
-  highlights.sort((a,b)=>b.w.length-a.w.length);
-  let segs = [{t:text,lv:null}];
-  highlights.forEach(({w,lv})=>{
-    const next=[];
-    segs.forEach(seg=>{
-      if(seg.lv!==null){next.push(seg);return;}
-      const parts=seg.t.split(w);
-      if(parts.length===1){next.push(seg);return;}
-      parts.forEach((p,i)=>{
-        if(p) next.push({t:p,lv:null});
-        if(i<parts.length-1) next.push({t:w,lv});
-      });
-    });
-    segs=next;
-  });
-  function applyFurigana(segText){
-    let parts=[{t:segText,ruby:null}];
-    furigana.forEach(({k,r})=>{
-      const next=[];
-      parts.forEach(p=>{
-        if(p.ruby!==null){next.push(p);return;}
-        const idx=p.t.indexOf(k);
-        if(idx===-1){next.push(p);return;}
-        if(idx>0) next.push({t:p.t.slice(0,idx),ruby:null});
-        next.push({t:k,ruby:r});
-        const rest=p.t.slice(idx+k.length);
-        if(rest) next.push({t:rest,ruby:null});
-      });
-      parts=next;
-    });
-    return parts;
-  }
-  return segs.map(seg=>{
-    const rubied=applyFurigana(seg.t);
-    const inner=rubied.map(p=>p.ruby?`<ruby>${p.t}<rt>${p.ruby}</rt></ruby>`:p.t).join('');
-    return seg.lv?`<span class="color-${seg.lv}">${inner}</span>`:inner;
-  }).join('');
+function applyStudyClasses() {
+  lyricsView.classList.toggle('hide-furi', !state.showFuri);
+  lyricsView.classList.toggle('hide-th', !state.showTh);
+  const f = document.getElementById('togFuri'), t = document.getElementById('togTh');
+  if (f) f.classList.toggle('on', state.showFuri);
+  if (t) t.classList.toggle('on', state.showTh);
+}
+function toggleStudy(which) {
+  if (which === 'furi') { state.showFuri = !state.showFuri; setLS('show_furi', state.showFuri ? '1' : '0'); }
+  else { state.showTh = !state.showTh; setLS('show_th', state.showTh ? '1' : '0'); }
+  applyStudyClasses();
 }
 
-function renderLyrics(lines, skips, title, artist, id, fromCache) {
-  const pinned = isPinned(id);
-  lyricsView.innerHTML = `
+function rerenderCurrent() {
+  const s = state.currentSong;
+  const c = s && state.cache[`${s.id}_all`];
+  if (c) renderLyrics(c, s.title, s.artist, s.id, true);
+}
+
+function renderLyrics(data, title, artist, id, fromCache) {
+  // รองรับ cache รุ่นเก่า (grammar เป็น object / level ไม่มาตรฐาน)
+  const lines = (data.lines || []).map(l => ({
+    text: l.text || '', th: l.th || '', furigana: l.furigana || [],
+    vocab: (l.vocab || []).filter(v => v && v.word).map(v => ({ ...v, lv: normLevel(v.lv) })),
+    grammar: normGrammar(l.grammar)
+  }));
+  const skips = data.skips || [];
+  const meta = data.meta || {};
+  // คงบรรทัดที่เปิดอยู่ไว้ เฉพาะตอนวาดเพลงเดิมซ้ำ (เช่น เปลี่ยนตัวกรองระดับ)
+  const openRows = state.view?.id === id
+    ? new Set([...lyricsView.querySelectorAll('.lyric-row.open')].map(r => r.dataset.row))
+    : new Set();
+  state.view = { lines, title, artist, id };
+
+  const warns = [];
+  if (meta.missingTh) warns.push(`<span class="meta-chip warn" title="AI ไม่ส่งคำแปลมาครบ">⚠️ ไม่มีคำแปล ${meta.missingTh} บรรทัด</span>`);
+  if (meta.missingAnalysis) warns.push(`<span class="meta-chip warn" title="AI ไม่ส่งการวิเคราะห์มาครบ">⚠️ ไม่มีคำศัพท์ ${meta.missingAnalysis} บรรทัด</span>`);
+  const engine = meta.provider === 'gemini' || (!meta.provider && isGeminiKey(state.apiKey)) ? '✦ Gemini' : '✦ Opus + Sonnet';
+
+  let html = `
     <div class="song-header">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
-        <div><div class="song-title">${esc(title)}</div><div class="song-artist">${esc(artist)}</div></div>
-        <button class="pin-btn ${pinned?'pinned':''}" id="pin-btn" onclick="togglePin({id:${id},title:'${esc(title)}',artist:'${esc(artist)}'})">
-          ${pinned?'📌':'📍'}
-        </button>
-      </div>
+      ${songHeaderTop(title, artist, id)}
       <div class="song-meta">
         <span class="meta-chip">${lines.length} บรรทัด</span>
-        <span class="meta-chip">N5–N1</span>
-        ${fromCache
-          ? '<span class="meta-chip cached">✓ จากคลังแชร์</span>'
-          : `<span class="meta-chip">${isGeminiKey(state.apiKey)?'✦ Gemini':'✦ Opus4+Sonnet4'}</span>`}
-        ${!fromCache&&state.lastTokenUsage?`<span class="meta-chip">🔢 ${(state.lastTokenUsage.input_tokens+state.lastTokenUsage.output_tokens).toLocaleString()} tokens</span>`:''}
+        ${fromCache ? '<span class="meta-chip cached">✓ จากคลังแชร์</span>' : `<span class="meta-chip">${engine}</span>`}
+        ${renderTokenChips(state.tokenTotals)}
+        ${warns.join('')}
       </div>
+      ${renderLevelBlock(lines)}
+      <div class="study-bar">
+        <button class="tog" id="togFuri" onclick="toggleStudy('furi')">あ ฟุริงานะ</button>
+        <button class="tog" id="togTh" onclick="toggleStudy('th')">ไทย คำแปล</button>
+        <button class="tog" onclick="reanalyze()" title="ใช้เมื่อข้อมูลเพลงนี้ผิดหรือเก่า">🔄 วิเคราะห์ใหม่</button>
+      </div>
+      <div class="tog-hint" style="margin-top:6px">ปิดฟุริงานะ/คำแปลเพื่อฝึกอ่าน แล้วแตะบรรทัดเพื่อดูเฉลย · แตะคำที่มีสีเพื่อดูความหมาย</div>
     </div>`;
 
-  const skipsSet = new Set(skips||[]);
-  lines.forEach((line,i)=>{
-    if(skipsSet.has(i)){
-      const div=document.createElement('div');
-      div.className='skip-divider'; div.innerHTML='<span>ท่อนซ้ำ</span>';
-      lyricsView.appendChild(div);
-    }
-    const row=document.createElement('div');
-    row.className='lyric-row';
-    const filteredVocab=(line.vocab||[]).filter(v=>state.jlptLevels.includes(v.lv));
-    const showGrammar=line.grammar&&state.jlptLevels.includes(line.grammar.lv);
-    const hasDetail=filteredVocab.length>0||showGrammar;
-    const detailId=`d${i}`;
-
-    let vocabHtml='';
-    if(filteredVocab.length){
-      vocabHtml=`<div class="detail-section"><div class="detail-label">คำศัพท์ในท่อนนี้</div>
-        ${filteredVocab.map(v=>`
-          <div class="vocab-item">
+  const skipsSet = new Set(skips);
+  lines.forEach((line, i) => {
+    if (skipsSet.has(i)) html += '<div class="skip-divider"><span>ท่อนซ้ำ</span></div>';
+    const vocabShown = line.vocab.map((v, vi) => ({ v, vi })).filter(x => levelVisible(x.v.lv));
+    const gramShown = line.grammar.map((g, gi) => ({ g, gi })).filter(x => levelVisible(x.g.lv));
+    let detail = '';
+    if (vocabShown.length) {
+      detail += `<div class="detail-section"><div class="detail-label">คำศัพท์ในท่อนนี้</div>
+        ${vocabShown.map(({ v, vi }) => `
+          <div class="vocab-item" data-r="${i}" data-v="${vi}">
             <span class="vocab-word color-${v.lv}">${esc(v.word)}</span>
-            ${v.dict&&v.dict!==v.word?`<span style="font-size:11px;color:#666">（${esc(v.dict)}）</span>`:''}
+            ${v.dict && v.dict !== v.word ? `<span style="font-size:11px;color:#666">（${esc(v.dict)}）</span>` : ''}
             <span style="color:#555">—</span>
-            <span class="vocab-mean">${esc(v.mean)}</span>
-            <span class="lvl-badge ${v.lv}">${v.lv}</span>
+            <span class="vocab-mean ${v.mean ? '' : 'empty'}">${v.mean ? esc(v.mean) : '(ไม่มีคำแปล)'}</span>
+            <span class="lvl-badge ${v.lv}">${v.lv === 'NX' ? '?' : v.lv}</span>
+            ${isSaved(vocabKey(v)) ? '<span title="อยู่ในคลังคำแล้ว">⭐</span>' : ''}
           </div>`).join('')}
       </div>`;
     }
-    let grammarHtml='';
-    if(showGrammar){
-      grammarHtml=`<div class="detail-section"><div class="detail-label">ไวยากรณ์น่ารู้</div>
-        <div class="grammar-item">
-          <span class="grammar-pattern color-${line.grammar.lv}">${esc(line.grammar.text)}</span>
-          <span class="grammar-exp">${esc(line.grammar.exp)}</span>
-          <span class="lvl-badge ${line.grammar.lv}">${line.grammar.lv}</span>
-        </div>
+    if (gramShown.length) {
+      detail += `<div class="detail-section"><div class="detail-label">ไวยากรณ์น่ารู้</div>
+        ${gramShown.map(({ g }) => `
+          <div class="grammar-item" style="margin-bottom:4px">
+            <span class="grammar-pattern color-${g.lv}">${esc(g.text)}</span>
+            <span class="grammar-exp">${esc(g.exp)}</span>
+            <span class="lvl-badge ${g.lv}">${g.lv === 'NX' ? '?' : g.lv}</span>
+          </div>`).join('')}
       </div>`;
     }
-    const detailColor=showGrammar?`var(--${line.grammar.lv})`:'var(--accent)';
-    row.innerHTML=`
-      <div class="jp-text">${buildJpDisplay(line)}</div>
-      <div class="th-text">${esc(line.th||'')}</div>
-      ${hasDetail?`<div class="detail" id="${detailId}" style="--detail-color:${detailColor}">${vocabHtml}${grammarHtml}</div>`:''}`;
-    if(hasDetail){
-      row.addEventListener('click',()=>{
-        const d=document.getElementById(detailId);
-        d.style.display=d.style.display==='block'?'none':'block';
-      });
-    }
-    lyricsView.appendChild(row);
+    const detailColor = gramShown.length ? `var(--${gramShown[0].g.lv})` : 'var(--accent)';
+    html += `
+      <div class="lyric-row${openRows.has(String(i)) ? ' open' : ''}" data-row="${i}">
+        <div class="jp-text">${buildJpDisplay(line, i)}</div>
+        <div class="th-text">${line.th ? esc(line.th) : '<span style="opacity:.5">(ไม่มีคำแปล)</span>'}</div>
+        ${detail ? `<div class="detail" style="--detail-color:${detailColor}">${detail}</div>` : ''}
+      </div>`;
   });
+  lyricsView.innerHTML = html;
+  applyStudyClasses();
 }
 
+// คลิกในหน้าเนื้อเพลง: แตะคำ → แผ่นข้อมูลคำ / แตะบรรทัด → เปิดเฉลย+รายละเอียด
+function onLyricsClick(e) {
+  if (!state.view) return;
+  const w = e.target.closest('[data-v],[data-g]');
+  if (w && lyricsView.contains(w)) {
+    const r = Number(w.dataset.r);
+    if (w.dataset.v !== undefined) openWordSheet(r, Number(w.dataset.v));
+    else openGrammarSheet(r, Number(w.dataset.g));
+    return;
+  }
+  const row = e.target.closest('.lyric-row');
+  if (row) row.classList.toggle('open');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  แผ่นข้อมูลคำ (bottom sheet)
+// ═══════════════════════════════════════════════════════════════════
+function openSheet(html) {
+  wordSheet.innerHTML = html;
+  wordSheet.classList.add('show');
+  sheetBackdrop.classList.add('show');
+}
+function closeSheet() {
+  wordSheet.classList.remove('show');
+  sheetBackdrop.classList.remove('show');
+}
+function openWordSheet(r, vi) {
+  const line = state.view?.lines[r];
+  const v = line?.vocab[vi];
+  if (!v) return;
+  const reading = readingOf(v.word, line);
+  const wordHTML = rubyHTML(applyFurigana(v.word, sortedFurigana(line)));
+  const saved = isSaved(vocabKey(v));
+  openSheet(`
+    <div class="sheet-word color-${v.lv}" style="border:none">${wordHTML}</div>
+    <div class="sheet-sub">${reading ? esc(reading) + ' · ' : ''}${v.dict && v.dict !== v.word ? 'รูปพจนานุกรม ' + esc(v.dict) + ' · ' : ''}<span class="lvl-badge ${v.lv}">${v.lv === 'NX' ? '?' : v.lv}</span></div>
+    <div class="sheet-mean">${v.mean ? esc(v.mean) : '<span style="opacity:.6">(ไม่มีคำแปล)</span>'}</div>
+    <div class="sheet-ex">${esc(line.text)}${line.th ? '<br>' + esc(line.th) : ''}</div>
+    <div class="sheet-actions">
+      ${saved
+        ? `<button class="btn secondary" onclick="removeVocab(${jsArg(vocabKey(v))});closeSheet();rerenderCurrent()">✓ อยู่ในคลังแล้ว (เอาออก)</button>`
+        : `<button class="btn" onclick="saveVocabFromView(${r},${vi})">⭐ เก็บเข้าคลังคำ</button>`}
+      <button class="btn secondary" style="flex:0 0 auto" onclick="closeSheet()">ปิด</button>
+    </div>`);
+}
+function openGrammarSheet(r, gi) {
+  const line = state.view?.lines[r];
+  const g = line?.grammar[gi];
+  if (!g) return;
+  openSheet(`
+    <div class="sheet-word color-${g.lv}" style="border:none;font-size:24px">${esc(g.text)}</div>
+    <div class="sheet-sub">ไวยากรณ์ · <span class="lvl-badge ${g.lv}">${g.lv === 'NX' ? '?' : g.lv}</span></div>
+    <div class="sheet-mean">${esc(g.exp)}</div>
+    <div class="sheet-ex">${esc(line.text)}${line.th ? '<br>' + esc(line.th) : ''}</div>
+    <div class="sheet-actions"><button class="btn secondary" onclick="closeSheet()">ปิด</button></div>`);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  คลังคำศัพท์ส่วนตัว + ทบทวนแบบ flashcard (กล่อง Leitner)
+// ═══════════════════════════════════════════════════════════════════
+const DAY = 86400000;
+const BOX_DAYS = [0, 1, 3, 7, 14, 30];
+const vocabKey = v => (v.dict || v.word || '').trim();
+const isSaved = key => state.vocab.some(x => x.key === key);
+function persistVocab() { saveJSON('my_vocab', state.vocab); }
+
+function saveVocabFromView(r, vi) {
+  const view = state.view;
+  const line = view?.lines[r];
+  const v = line?.vocab[vi];
+  if (!v) return;
+  const now = Date.now();
+  const item = {
+    key: vocabKey(v), word: v.word, dict: v.dict || '', reading: readingOf(v.word, line),
+    mean: v.mean || '', lv: v.lv, example: line.text, exampleTh: line.th || '',
+    song: view.title, songId: view.id, box: 0, due: now, added: now, updated: now
+  };
+  state.vocab = state.vocab.filter(x => x.key !== item.key);
+  state.vocab.unshift(item);
+  persistVocab();
+  supaSaveVocab(state.nickname, item);
+  closeSheet();
+  rerenderCurrent();
+}
+function removeVocab(key) {
+  state.vocab = state.vocab.filter(x => x.key !== key);
+  persistVocab();
+  supaDeleteVocab(state.nickname, key);
+}
+async function syncVocab(nickname) {
+  if (!nickname) return;
+  try {
+    const rows = await supaGetVocab(nickname);
+    state.vocabCloudOK = true;
+    const map = new Map(state.vocab.map(x => [x.key, x]));
+    rows.forEach(r => {
+      const cloud = r.data;
+      if (!cloud?.key) return;
+      const local = map.get(cloud.key);
+      if (!local || (cloud.updated || 0) > (local.updated || 0)) map.set(cloud.key, cloud);
+    });
+    state.vocab = [...map.values()].sort((a, b) => (b.added || 0) - (a.added || 0));
+    persistVocab();
+    // ส่งคำที่มีเฉพาะในเครื่องขึ้นไปด้วย
+    const cloudKeys = new Set(rows.map(r => r.vocab_key));
+    state.vocab.filter(x => !cloudKeys.has(x.key)).forEach(x => supaSaveVocab(nickname, x));
+    if (dashboardWidgets.style.display !== 'none') renderVocabSection();
+  } catch (e) {
+    state.vocabCloudOK = false;
+    console.warn('ยังไม่มีตาราง saved_vocab บน Supabase — คลังคำจะเก็บในเครื่องนี้อย่างเดียว:', e.message);
+  }
+}
+function dueVocab() { const now = Date.now(); return state.vocab.filter(x => (x.due || 0) <= now); }
+
+function renderVocabSection() {
+  if (!vocabSection) return;
+  const total = state.vocab.length;
+  if (!total) {
+    vocabSection.innerHTML = `
+      <div class="vocab-dash">
+        <h3>📚 คลังคำศัพท์ของฉัน</h3>
+        <p style="margin:0">แตะคำที่มีสีในเนื้อเพลง แล้วกด "เก็บเข้าคลังคำ" เพื่อเอาไว้ทบทวนทีหลัง</p>
+      </div>`;
+    return;
+  }
+  const due = dueVocab().length;
+  vocabSection.innerHTML = `
+    <div class="vocab-dash">
+      <h3>📚 คลังคำศัพท์ของฉัน · ${total} คำ</h3>
+      <p>${due ? `ถึงเวลาทบทวน <b style="color:var(--accent)">${due}</b> คำ` : 'ทบทวนครบแล้วสำหรับวันนี้ 🎉'}</p>
+      <div class="row">
+        <button class="btn" onclick="startReview(false)" ${due ? '' : 'style="display:none"'}>🃏 ทบทวน (${due})</button>
+        <button class="btn secondary" onclick="startReview(true)">ทบทวนทั้งหมด</button>
+        <button class="btn secondary" onclick="showVocabList()">ดูรายการ</button>
+      </div>
+    </div>`;
+}
+
+function showVocabList() {
+  state.currentSong = null; state.view = null; state.review = null;
+  openPage();
+  lyricsView.className = '';
+  const items = state.vocab;
+  lyricsView.innerHTML = `
+    <div class="song-header">
+      <div class="song-title">📚 คลังคำศัพท์ของฉัน</div>
+      <div class="song-artist">${items.length} คำ${state.nickname && state.vocabCloudOK ? ' · ซิงค์ข้ามเครื่องแล้ว' : ' · เก็บในเครื่องนี้'}</div>
+      <div class="study-bar">
+        <button class="tog on" onclick="startReview(true)">🃏 ทบทวน</button>
+        <button class="tog" onclick="exportVocabCSV()">⬇️ Export CSV (สำหรับ Anki)</button>
+      </div>
+    </div>
+    ${items.length ? items.map(x => `
+      <div class="vlist-item">
+        <div class="vlist-main">
+          <div class="vlist-word color-${x.lv}" style="border:none">${esc(x.word)}<span class="vlist-read">${esc(x.reading || '')}</span></div>
+          <div class="vlist-mean">${esc(x.mean || '(ไม่มีคำแปล)')} · 🎵 ${esc(x.song || '')}</div>
+        </div>
+        <span class="lvl-badge ${x.lv}">${x.lv === 'NX' ? '?' : x.lv}</span>
+        <button class="history-del-btn" title="เอาออก" onclick="if(confirm('เอาคำนี้ออกจากคลัง?')){removeVocab(${jsArg(x.key)});showVocabList();}">✕</button>
+      </div>`).join('') : '<div class="empty-state"><p>ยังไม่มีคำในคลัง</p></div>'}`;
+}
+
+function exportVocabCSV() {
+  const q = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
+  const rows = [['คำ', 'คำอ่าน', 'ความหมาย', 'รูปพจนานุกรม', 'ระดับ', 'ประโยคตัวอย่าง', 'คำแปลประโยค', 'เพลง']]
+    .concat(state.vocab.map(x => [x.word, x.reading, x.mean, x.dict, x.lv, x.example, x.exampleTh, x.song]));
+  const csv = '﻿' + rows.map(r => r.map(q).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `j-music-vocab-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+function startReview(all) {
+  let keys = (all ? state.vocab : dueVocab()).map(x => x.key);
+  if (!keys.length) { alert('ยังไม่มีคำที่ต้องทบทวน'); return; }
+  keys = keys.sort(() => Math.random() - 0.5);
+  state.currentSong = null; state.view = null;
+  state.review = { queue: keys, pos: 0, flipped: false, retried: new Set(), done: 0 };
+  openPage();
+  lyricsView.className = '';
+  renderReview();
+}
+function renderReview() {
+  const R = state.review;
+  if (!R) return;
+  if (R.pos >= R.queue.length) {
+    lyricsView.innerHTML = `
+      <div class="empty-state">
+        <div class="icon">🎉</div>
+        <h2>ทบทวนครบแล้ว ${R.done} คำ</h2>
+        <p>คำที่จำได้จะกลับมาให้ทบทวนในอีกไม่กี่วัน</p>
+        <button class="btn" onclick="resetToDashboard()">กลับหน้าแรก</button>
+      </div>`;
+    return;
+  }
+  const x = state.vocab.find(v => v.key === R.queue[R.pos]);
+  if (!x) { R.pos++; renderReview(); return; }
+  lyricsView.innerHTML = `
+    <div class="section-label">ทบทวนคำศัพท์ · ${R.pos + 1}/${R.queue.length}</div>
+    <div class="flashcard" onclick="flipCard()">
+      <div class="fc-word color-${x.lv}" style="border:none">${esc(x.word)}</div>
+      ${R.flipped ? `
+        <div class="fc-reading">${esc(x.reading || '')}</div>
+        <div class="fc-mean">${esc(x.mean || '(ไม่มีคำแปล)')}</div>
+        ${x.dict && x.dict !== x.word ? `<div class="fc-dict">รูปพจนานุกรม ${esc(x.dict)}</div>` : ''}
+        <div class="fc-ex">${esc(x.example || '')}${x.exampleTh ? '<br>' + esc(x.exampleTh) : ''}<br>🎵 ${esc(x.song || '')}</div>
+      ` : '<div class="fc-hint">นึกคำอ่านและความหมายในใจ แล้วแตะเพื่อดูเฉลย</div>'}
+    </div>
+    ${R.flipped ? `
+      <div class="fc-actions">
+        <button class="btn bad" onclick="gradeCard(false)">😵 ยังจำไม่ได้</button>
+        <button class="btn good" onclick="gradeCard(true)">😊 จำได้</button>
+      </div>` : ''}`;
+}
+function flipCard() { if (state.review && !state.review.flipped) { state.review.flipped = true; renderReview(); } }
+function gradeCard(ok) {
+  const R = state.review;
+  const key = R.queue[R.pos];
+  const x = state.vocab.find(v => v.key === key);
+  if (x) {
+    const now = Date.now();
+    if (ok) { x.box = Math.min((x.box || 0) + 1, BOX_DAYS.length - 1); x.due = now + BOX_DAYS[x.box] * DAY; }
+    else {
+      x.box = 0; x.due = now;
+      if (!R.retried.has(key)) { R.retried.add(key); R.queue.push(key); } // วนกลับมาถามอีกครั้งท้ายรอบ
+    }
+    x.updated = now;
+    persistVocab();
+    supaSaveVocab(state.nickname, x);
+  }
+  R.done++;
+  R.pos++;
+  R.flipped = false;
+  renderReview();
+}
+
+// ─── Utilities ────────────────────────────────────────────────────
 function esc(str) {
-  if(!str) return '';
+  if (str === null || str === undefined || str === '') return '';
   return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
+// ส่งข้อความเป็น argument ใน onclick ได้ปลอดภัย แม้ชื่อเพลงมี ' หรือ "
+function jsArg(str) { return esc(JSON.stringify(String(str ?? ''))); }
 
 init();
+
+// ─── Swipe Gesture ────────────────────────────────────────────────
+(function() {
+  let touchStartX = 0, touchStartY = 0;
+  const SWIPE_THRESHOLD = 60;
+  const AXIS_LOCK = 30;
+  document.addEventListener('touchstart', e => {
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (!state.currentSong || wordSheet.classList.contains('show')) return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(dx) < SWIPE_THRESHOLD || Math.abs(dy) > AXIS_LOCK) return;
+    if (dx > 0) { resetToDashboard(); return; }
+    // ปัดขวา→ซ้าย: เพลงถัดไปในประวัติ (ไม่สลับลำดับประวัติ จึงไม่วนกลับไปมา)
+    const recents = state.recentSearches;
+    const currentIdx = recents.findIndex(s => s.id === state.currentSong.id);
+    const next = recents[currentIdx + 1];
+    if (!next) return;
+    showSwipeHint(next.title);
+    setTimeout(() => loadSong(next.id, next.title, next.artist, { fromSwipe: true }), 300);
+  }, { passive: true });
+  function showSwipeHint(title) {
+    const hint = document.createElement('div');
+    hint.style.cssText = 'position:fixed;right:16px;top:50%;transform:translateY(-50%);background:rgba(62,166,255,.15);border:1px solid rgba(62,166,255,.3);color:var(--accent);padding:10px 14px;border-radius:10px;font-size:12px;max-width:140px;text-align:center;pointer-events:none;z-index:999;opacity:1;transition:opacity .3s;word-break:break-word;';
+    hint.textContent = '▶ ' + title;
+    document.body.appendChild(hint);
+    setTimeout(() => { hint.style.opacity = '0'; }, 250);
+    setTimeout(() => hint.remove(), 600);
+  }
+})();
 </script>
 </body>
 </html>
