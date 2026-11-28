@@ -203,13 +203,22 @@
     .vlist-word { font-size:17px; font-weight:600; }
     .vlist-read { font-size:12px; color:var(--muted); margin-left:6px; font-weight:400; }
     .vlist-mean { font-size:13px; color:var(--muted); margin-top:2px; }
-    .flashcard { margin:18px 0; min-height:260px; background:var(--bg2); border:1px solid var(--border); border-radius:14px; padding:28px 20px; text-align:center; cursor:pointer; display:flex; flex-direction:column; justify-content:center; gap:8px; -webkit-tap-highlight-color:transparent; }
-    .fc-word { font-size:40px; font-weight:700; }
-    .fc-reading { font-size:18px; color:var(--accent); }
-    .fc-mean { font-size:17px; margin-top:6px; }
-    .fc-dict { font-size:12px; color:var(--muted); }
-    .fc-ex { font-size:14px; color:var(--muted); margin-top:12px; line-height:1.7; }
-    .fc-hint { font-size:12px; color:#666; margin-top:14px; }
+    .fc-top { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); padding:14px 0 0; }
+    .fc3d { margin:14px 0 16px; perspective:1200px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .fc-inner { display:grid; transition:transform .45s ease; transform-style:preserve-3d; }
+    .fc3d.flipped .fc-inner { transform:rotateY(180deg); }
+    .fc-face { grid-area:1/1; min-height:300px; background:var(--bg2); border:1px solid var(--border); border-radius:16px; padding:28px 20px; text-align:center; display:flex; flex-direction:column; justify-content:center; gap:10px; backface-visibility:hidden; -webkit-backface-visibility:hidden; position:relative; }
+    .fc-back { transform:rotateY(180deg); }
+    .fc-lv { position:absolute; top:12px; right:12px; }
+    .fc-word { font-size:46px; font-weight:700; line-height:1.9; }
+    .fc-word rt { font-size:16px; color:var(--accent); font-weight:500; }
+    .fc-mean { font-size:22px; font-weight:600; line-height:1.4; }
+    .fc-dict { font-size:13px; color:var(--muted); }
+    .fc-song { font-size:13px; color:var(--accent); margin-top:6px; }
+    .fc-ex { font-size:18px; line-height:2.2; margin-top:8px; padding-top:12px; border-top:1px solid var(--border); }
+    .fc-ex rt { font-size:9px; }
+    .fc-ex-th { font-size:14px; color:var(--muted); line-height:1.6; }
+    .fc-hint { font-size:12px; color:#666; margin-top:10px; }
     .fc-actions { display:flex; gap:10px; }
     .fc-actions .btn { flex:1; padding:13px; font-size:14px; }
     .btn.bad { background:rgba(252,129,129,.15); color:var(--N1); border:1px solid rgba(252,129,129,.35); }
@@ -1448,12 +1457,14 @@ function openGrammarSheet(r, gi) {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-//  คลังคำศัพท์ส่วนตัว + ทบทวนแบบ flashcard (กล่อง Leitner)
+//  คลังคำศัพท์ + การ์ดคำศัพท์ (flashcard)
+//  - คลังคำ = คำที่กำลังเรียน (mastered ไม่จริง)
+//  - คำที่จำได้แล้ว = mastered: true (แยกกอง ดูย้อนหลังและย้ายกลับมาเรียนได้)
 // ═══════════════════════════════════════════════════════════════════
-const DAY = 86400000;
-const BOX_DAYS = [0, 1, 3, 7, 14, 30];
 const vocabKey = v => (v.dict || v.word || '').trim();
 const isSaved = key => state.vocab.some(x => x.key === key);
+const learningVocab = () => state.vocab.filter(x => !x.mastered);
+const masteredVocab = () => state.vocab.filter(x => x.mastered);
 function persistVocab() { saveJSON('my_vocab', state.vocab); }
 
 function saveVocabFromView(r, vi) {
@@ -1464,8 +1475,10 @@ function saveVocabFromView(r, vi) {
   const now = Date.now();
   const item = {
     key: vocabKey(v), word: v.word, dict: v.dict || '', reading: readingOf(v.word, line),
-    mean: v.mean || '', lv: v.lv, example: line.text, exampleTh: line.th || '',
-    song: view.title, songId: view.id, box: 0, due: now, added: now, updated: now
+    mean: v.mean || '', lv: v.lv,
+    example: line.text, exampleTh: line.th || '', exampleFuri: line.furigana || [],
+    song: view.title, artist: view.artist, songId: view.id,
+    mastered: false, added: now, updated: now
   };
   state.vocab = state.vocab.filter(x => x.key !== item.key);
   state.vocab.unshift(item);
@@ -1478,6 +1491,15 @@ function removeVocab(key) {
   state.vocab = state.vocab.filter(x => x.key !== key);
   persistVocab();
   supaDeleteVocab(state.nickname, key);
+}
+function setMastered(key, mastered) {
+  const x = state.vocab.find(v => v.key === key);
+  if (!x) return;
+  x.mastered = mastered;
+  x.masteredAt = mastered ? Date.now() : null;
+  x.updated = Date.now();
+  persistVocab();
+  supaSaveVocab(state.nickname, x);
 }
 async function syncVocab(nickname) {
   if (!nickname) return;
@@ -1502,61 +1524,113 @@ async function syncVocab(nickname) {
     console.warn('ยังไม่มีตาราง saved_vocab บน Supabase — คลังคำจะเก็บในเครื่องนี้อย่างเดียว:', e.message);
   }
 }
-function dueVocab() { const now = Date.now(); return state.vocab.filter(x => (x.due || 0) <= now); }
 
+// ─── วาดคำ/ประโยคพร้อมฟุริงานะ ────────────────────────────────────
+function wordRubyHTML(x) {
+  return rubyHTML(splitRuby(x.word, x.reading || ''));
+}
+// ประโยคตัวอย่าง: เน้นคำศัพท์ก่อน แล้วค่อยใส่ฟุริงานะ (หลักเดียวกับ buildJpDisplay)
+function exampleHTML(x) {
+  const text = x.example || '';
+  if (!text) return '';
+  const furi = sortedFurigana({ furigana: x.exampleFuri || [] });
+  const idx = x.word ? text.indexOf(x.word) : -1;
+  const segs = idx === -1 ? [{ t: text, hl: false }] : [
+    { t: text.slice(0, idx), hl: false },
+    { t: x.word, hl: true },
+    { t: text.slice(idx + x.word.length), hl: false }
+  ].filter(s => s.t);
+  return segs.map(s => {
+    const inner = rubyHTML(applyFurigana(s.t, furi));
+    return s.hl ? `<span class="color-${x.lv}">${inner}</span>` : inner;
+  }).join('');
+}
+function songLine(x) {
+  const artist = x.artist || (state.recentSearches.find(s => s.id === x.songId)?.artist) || '';
+  return `🎵 ${esc(x.song || '')}${artist && artist !== '—' ? ' — ' + esc(artist) : ''}`;
+}
+
+// ─── หน้าแรก: กล่องคลังคำ ──────────────────────────────────────────
 function renderVocabSection() {
   if (!vocabSection) return;
-  const total = state.vocab.length;
-  if (!total) {
+  const nLearn = learningVocab().length;
+  const nDone = masteredVocab().length;
+  if (!state.vocab.length) {
     vocabSection.innerHTML = `
       <div class="vocab-dash">
         <h3>📚 คลังคำศัพท์ของฉัน</h3>
-        <p style="margin:0">แตะคำที่มีสีในเนื้อเพลง แล้วกด "เก็บเข้าคลังคำ" เพื่อเอาไว้ทบทวนทีหลัง</p>
+        <p style="margin:0">แตะคำที่มีสีในเนื้อเพลง แล้วกด "เก็บเข้าคลังคำ" เพื่อเอาไว้เรียนด้วยการ์ดคำศัพท์</p>
       </div>`;
     return;
   }
-  const due = dueVocab().length;
   vocabSection.innerHTML = `
     <div class="vocab-dash">
-      <h3>📚 คลังคำศัพท์ของฉัน · ${total} คำ</h3>
-      <p>${due ? `ถึงเวลาทบทวน <b style="color:var(--accent)">${due}</b> คำ` : 'ทบทวนครบแล้วสำหรับวันนี้ 🎉'}</p>
+      <h3>📚 คลังคำศัพท์ของฉัน</h3>
+      <p>${nLearn ? `มีคำที่กำลังเรียน ${nLearn} คำ` : 'จำได้ครบทุกคำในคลังแล้ว 🎉'}</p>
       <div class="row">
-        <button class="btn" onclick="startReview(false)" ${due ? '' : 'style="display:none"'}>🃏 ทบทวน (${due})</button>
-        <button class="btn secondary" onclick="startReview(true)">ทบทวนทั้งหมด</button>
+        <button class="btn" onclick="startLearn()" ${nLearn ? '' : 'disabled style="opacity:.5;cursor:default"'}>📖 เรียนจากคลังคำ (${nLearn})</button>
+        <button class="btn secondary" onclick="showMastered()">✅ คำที่จำได้แล้ว (${nDone})</button>
         <button class="btn secondary" onclick="showVocabList()">ดูรายการ</button>
       </div>
     </div>`;
 }
 
+// ─── รายการคำที่กำลังเรียน ─────────────────────────────────────────
 function showVocabList() {
   state.currentSong = null; state.view = null; state.review = null;
   openPage();
   lyricsView.className = '';
-  const items = state.vocab;
+  const items = learningVocab();
   lyricsView.innerHTML = `
     <div class="song-header">
-      <div class="song-title">📚 คลังคำศัพท์ของฉัน</div>
-      <div class="song-artist">${items.length} คำ${state.nickname && state.vocabCloudOK ? ' · ซิงค์ข้ามเครื่องแล้ว' : ' · เก็บในเครื่องนี้'}</div>
+      <div class="song-title">📚 คลังคำศัพท์ (${items.length})</div>
+      <div class="song-artist">คำที่กำลังเรียน${state.nickname && state.vocabCloudOK ? ' · ซิงค์ข้ามเครื่องแล้ว' : ' · เก็บในเครื่องนี้'}</div>
       <div class="study-bar">
-        <button class="tog on" onclick="startReview(true)">🃏 ทบทวน</button>
-        <button class="tog" onclick="exportVocabCSV()">⬇️ Export CSV (สำหรับ Anki)</button>
+        <button class="tog on" onclick="startLearn()" ${items.length ? '' : 'disabled'}>📖 เรียนจากคลังคำ (${items.length})</button>
+        <button class="tog" onclick="showMastered()">✅ จำได้แล้ว (${masteredVocab().length})</button>
+        <button class="tog" onclick="exportVocabCSV()">⬇️ Export CSV</button>
       </div>
     </div>
     ${items.length ? items.map(x => `
       <div class="vlist-item">
         <div class="vlist-main">
-          <div class="vlist-word color-${x.lv}" style="border:none">${esc(x.word)}<span class="vlist-read">${esc(x.reading || '')}</span></div>
-          <div class="vlist-mean">${esc(x.mean || '(ไม่มีคำแปล)')} · 🎵 ${esc(x.song || '')}</div>
+          <div class="vlist-word color-${x.lv}" style="border:none">${wordRubyHTML(x)}</div>
+          <div class="vlist-mean">${esc(x.mean || '(ไม่มีคำแปล)')} · ${songLine(x)}</div>
         </div>
         <span class="lvl-badge ${x.lv}">${x.lv === 'NX' ? '?' : x.lv}</span>
-        <button class="history-del-btn" title="เอาออก" onclick="if(confirm('เอาคำนี้ออกจากคลัง?')){removeVocab(${jsArg(x.key)});showVocabList();}">✕</button>
-      </div>`).join('') : '<div class="empty-state"><p>ยังไม่มีคำในคลัง</p></div>'}`;
+        <button class="history-del-btn" title="เอาออกจากคลัง" onclick="if(confirm('เอาคำนี้ออกจากคลัง?')){removeVocab(${jsArg(x.key)});showVocabList();}">✕</button>
+      </div>`).join('') : '<div class="empty-state"><p>ไม่มีคำที่กำลังเรียน</p></div>'}`;
+}
+
+// ─── คำที่จำได้แล้ว ────────────────────────────────────────────────
+function showMastered() {
+  state.currentSong = null; state.view = null; state.review = null;
+  openPage();
+  lyricsView.className = '';
+  const items = masteredVocab().sort((a, b) => (b.masteredAt || 0) - (a.masteredAt || 0));
+  lyricsView.innerHTML = `
+    <div class="song-header">
+      <div class="song-title">✅ คำที่จำได้แล้ว (${items.length})</div>
+      <div class="song-artist">กด ↩️ เพื่อย้ายคำกลับไปเรียนอีกครั้ง</div>
+      <div class="study-bar">
+        <button class="tog" onclick="showVocabList()">📚 คลังคำ (${learningVocab().length})</button>
+      </div>
+    </div>
+    ${items.length ? items.map(x => `
+      <div class="vlist-item">
+        <div class="vlist-main">
+          <div class="vlist-word color-${x.lv}" style="border:none">${wordRubyHTML(x)}</div>
+          <div class="vlist-mean">${esc(x.mean || '(ไม่มีคำแปล)')} · ${songLine(x)}</div>
+        </div>
+        <span class="lvl-badge ${x.lv}">${x.lv === 'NX' ? '?' : x.lv}</span>
+        <button class="history-del-btn" style="font-size:15px" title="ย้ายกลับไปเรียน" onclick="setMastered(${jsArg(x.key)},false);showMastered()">↩️</button>
+      </div>`).join('') : '<div class="empty-state"><p>ยังไม่มีคำที่จำได้แล้ว<br>ตอนเรียนการ์ด กด "✅ จำได้แล้ว เก็บ" เมื่อจำคำไหนได้</p></div>'}`;
 }
 
 function exportVocabCSV() {
   const q = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
-  const rows = [['คำ', 'คำอ่าน', 'ความหมาย', 'รูปพจนานุกรม', 'ระดับ', 'ประโยคตัวอย่าง', 'คำแปลประโยค', 'เพลง']]
-    .concat(state.vocab.map(x => [x.word, x.reading, x.mean, x.dict, x.lv, x.example, x.exampleTh, x.song]));
+  const rows = [['คำ', 'คำอ่าน', 'ความหมาย', 'รูปพจนานุกรม', 'ระดับ', 'ประโยคตัวอย่าง', 'คำแปลประโยค', 'เพลง', 'ศิลปิน', 'สถานะ']]
+    .concat(state.vocab.map(x => [x.word, x.reading, x.mean, x.dict, x.lv, x.example, x.exampleTh, x.song, x.artist || '', x.mastered ? 'จำได้แล้ว' : 'กำลังเรียน']));
   const csv = '﻿' + rows.map(r => r.map(q).join(',')).join('\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
@@ -1565,68 +1639,79 @@ function exportVocabCSV() {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
-function startReview(all) {
-  let keys = (all ? state.vocab : dueVocab()).map(x => x.key);
-  if (!keys.length) { alert('ยังไม่มีคำที่ต้องทบทวน'); return; }
-  keys = keys.sort(() => Math.random() - 0.5);
+// ─── เรียนด้วยการ์ด: สุ่มคำจากคลัง ────────────────────────────────
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function startLearn() {
+  const keys = learningVocab().map(x => x.key);
+  if (!keys.length) { alert('ไม่มีคำที่กำลังเรียนอยู่ในคลัง'); return; }
   state.currentSong = null; state.view = null;
-  state.review = { queue: keys, pos: 0, flipped: false, retried: new Set(), done: 0 };
+  state.review = { queue: shuffle(keys), pos: 0, flipped: false, stored: 0 };
   openPage();
   lyricsView.className = '';
-  renderReview();
+  renderCard();
 }
-function renderReview() {
+function renderCard() {
   const R = state.review;
   if (!R) return;
+  // ข้ามคำที่ถูกลบ/เก็บไปแล้วระหว่างรอบ
+  while (R.pos < R.queue.length) {
+    const x = state.vocab.find(v => v.key === R.queue[R.pos]);
+    if (x && !x.mastered) break;
+    R.pos++;
+  }
   if (R.pos >= R.queue.length) {
+    const left = learningVocab().length;
     lyricsView.innerHTML = `
       <div class="empty-state">
         <div class="icon">🎉</div>
-        <h2>ทบทวนครบแล้ว ${R.done} คำ</h2>
-        <p>คำที่จำได้จะกลับมาให้ทบทวนในอีกไม่กี่วัน</p>
-        <button class="btn" onclick="resetToDashboard()">กลับหน้าแรก</button>
+        <h2>ครบทุกการ์ดในรอบนี้แล้ว</h2>
+        <p>เก็บคำที่จำได้แล้ว ${R.stored} คำ · เหลือคำที่กำลังเรียน ${left} คำ</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+          ${left ? `<button class="btn" onclick="startLearn()">🔀 สุ่มเรียนอีกรอบ (${left})</button>` : ''}
+          <button class="btn secondary" onclick="showMastered()">✅ คำที่จำได้แล้ว (${masteredVocab().length})</button>
+          <button class="btn secondary" onclick="resetToDashboard()">กลับหน้าแรก</button>
+        </div>
       </div>`;
     return;
   }
   const x = state.vocab.find(v => v.key === R.queue[R.pos]);
-  if (!x) { R.pos++; renderReview(); return; }
   lyricsView.innerHTML = `
-    <div class="section-label">ทบทวนคำศัพท์ · ${R.pos + 1}/${R.queue.length}</div>
-    <div class="flashcard" onclick="flipCard()">
-      <div class="fc-word color-${x.lv}" style="border:none">${esc(x.word)}</div>
-      ${R.flipped ? `
-        <div class="fc-reading">${esc(x.reading || '')}</div>
-        <div class="fc-mean">${esc(x.mean || '(ไม่มีคำแปล)')}</div>
-        ${x.dict && x.dict !== x.word ? `<div class="fc-dict">รูปพจนานุกรม ${esc(x.dict)}</div>` : ''}
-        <div class="fc-ex">${esc(x.example || '')}${x.exampleTh ? '<br>' + esc(x.exampleTh) : ''}<br>🎵 ${esc(x.song || '')}</div>
-      ` : '<div class="fc-hint">นึกคำอ่านและความหมายในใจ แล้วแตะเพื่อดูเฉลย</div>'}
+    <div class="fc-top">
+      <span>📖 เรียนจากคลังคำ · ${R.pos + 1}/${R.queue.length}</span>
+      <span>✅ เก็บแล้ว ${masteredVocab().length}</span>
     </div>
-    ${R.flipped ? `
-      <div class="fc-actions">
-        <button class="btn bad" onclick="gradeCard(false)">😵 ยังจำไม่ได้</button>
-        <button class="btn good" onclick="gradeCard(true)">😊 จำได้</button>
-      </div>` : ''}`;
+    <div class="fc3d${R.flipped ? ' flipped' : ''}" onclick="flipCard()">
+      <div class="fc-inner">
+        <div class="fc-face fc-front">
+          <span class="lvl-badge ${x.lv} fc-lv">${x.lv === 'NX' ? '?' : x.lv}</span>
+          <div class="fc-word">${wordRubyHTML(x)}</div>
+          <div class="fc-hint">แตะเพื่อพลิกการ์ด</div>
+        </div>
+        <div class="fc-face fc-back">
+          <div class="fc-mean">${esc(x.mean || '(ไม่มีคำแปล)')}</div>
+          <div class="fc-dict">${esc(x.word)}${x.reading ? '（' + esc(x.reading) + '）' : ''}${x.dict && x.dict !== x.word ? ' · รูปพจนานุกรม ' + esc(x.dict) : ''}</div>
+          <div class="fc-song">${songLine(x)}</div>
+          <div class="fc-ex">${exampleHTML(x)}</div>
+          ${x.exampleTh ? `<div class="fc-ex-th">${esc(x.exampleTh)}</div>` : ''}
+        </div>
+      </div>
+    </div>
+    <div class="fc-actions">
+      <button class="btn secondary" onclick="nextCard()">➡️ ถัดไป</button>
+      <button class="btn good" onclick="storeCard()">✅ จำได้แล้ว เก็บ</button>
+    </div>`;
 }
-function flipCard() { if (state.review && !state.review.flipped) { state.review.flipped = true; renderReview(); } }
-function gradeCard(ok) {
+function flipCard() { const R = state.review; if (!R) return; R.flipped = !R.flipped; lyricsView.querySelector('.fc3d')?.classList.toggle('flipped', R.flipped); }
+function nextCard() { const R = state.review; R.pos++; R.flipped = false; renderCard(); }
+function storeCard() {
   const R = state.review;
-  const key = R.queue[R.pos];
-  const x = state.vocab.find(v => v.key === key);
-  if (x) {
-    const now = Date.now();
-    if (ok) { x.box = Math.min((x.box || 0) + 1, BOX_DAYS.length - 1); x.due = now + BOX_DAYS[x.box] * DAY; }
-    else {
-      x.box = 0; x.due = now;
-      if (!R.retried.has(key)) { R.retried.add(key); R.queue.push(key); } // วนกลับมาถามอีกครั้งท้ายรอบ
-    }
-    x.updated = now;
-    persistVocab();
-    supaSaveVocab(state.nickname, x);
-  }
-  R.done++;
-  R.pos++;
-  R.flipped = false;
-  renderReview();
+  setMastered(R.queue[R.pos], true);
+  R.stored++;
+  nextCard();
 }
 
 // ─── Utilities ────────────────────────────────────────────────────
