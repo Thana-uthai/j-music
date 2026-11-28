@@ -214,6 +214,17 @@
     .fc-actions .btn { flex:1; padding:13px; font-size:14px; }
     .btn.bad { background:rgba(252,129,129,.15); color:var(--N1); border:1px solid rgba(252,129,129,.35); }
     .btn.good { background:rgba(72,187,120,.15); color:var(--N5); border:1px solid rgba(72,187,120,.35); }
+
+    /* ─── v2.1: วางเนื้อเพลงเอง ─────────────────────────────── */
+    .paste-cta { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px; margin-top:16px; background:var(--bg2); border:1px dashed var(--border); border-radius:10px; font-size:13px; color:var(--muted); }
+    .paste-form { margin-top:14px; display:flex; flex-direction:column; gap:6px; }
+    .paste-form label { font-size:12px; color:var(--muted); margin-top:8px; }
+    .paste-form input, .paste-form textarea { width:100%; padding:10px 12px; background:var(--bg3); border:1px solid var(--border); color:var(--text); border-radius:8px; font-size:15px; outline:none; font-family:inherit; }
+    .paste-form input:focus, .paste-form textarea:focus { border-color:var(--accent); }
+    .paste-form textarea { min-height:240px; resize:vertical; line-height:1.7; }
+    .paste-count { font-size:12px; color:var(--muted); margin-top:4px; }
+    .search-foot { padding:10px 14px; text-align:center; border-top:1px solid var(--border); font-size:12px; color:var(--muted); }
+    .search-foot button { background:none; border:none; color:var(--accent); cursor:pointer; font-size:12px; font-weight:600; }
   </style>
 </head>
 <body>
@@ -247,6 +258,10 @@
   <div id="dashboardWidgets">
     <div id="pinnedSection"></div>
     <div id="recentSection"></div>
+    <div class="paste-cta">
+      <span>ค้นไม่เจอเพลงที่อยากเรียน?</span>
+      <button class="btn secondary" style="font-size:12px;padding:7px 12px" onclick="showPastePage()">✍️ วางเนื้อเพลงเอง</button>
+    </div>
     <div id="vocabSection"></div>
     <div id="apikeySection"></div>
     <div id="nicknameSection"></div>
@@ -659,8 +674,9 @@ async function searchLRCLib(q) {
 }
 function showSearchStatus(msg) { searchResults.style.display = 'block'; searchResults.innerHTML = `<div class="search-status">${msg}</div>`; }
 function hideSearchResults() { searchResults.style.display = 'none'; searchResults.innerHTML = ''; }
+const PASTE_FOOT = '<div class="search-foot">ไม่เจอเพลงที่ต้องการ? <button onclick="showPastePage()">✍️ วางเนื้อเพลงเอง</button></div>';
 function renderSearchResults(items) {
-  if (!items?.length) { showSearchStatus('ไม่พบเพลงญี่ปุ่น ลองค้นหาด้วยชื่อภาษาญี่ปุ่นหรือโรมาจิ'); return; }
+  if (!items?.length) { showSearchStatus('ไม่พบเพลงญี่ปุ่น ลองค้นหาด้วยชื่อภาษาญี่ปุ่นหรือโรมาจิ'); searchResults.innerHTML += PASTE_FOOT; return; }
   searchResults.style.display = 'block';
   searchResults.innerHTML = items.map(item => {
     const hasLyrics = item.syncedLyrics || item.plainLyrics;
@@ -676,7 +692,7 @@ function renderSearchResults(items) {
       </div>
       ${badge}
     </div>`;
-  }).join('');
+  }).join('') + PASTE_FOOT;
 }
 
 // ─── Local lyrics cache (จำกัดจำนวน + ไม่ล้มเมื่อพื้นที่เต็ม) ─────
@@ -735,10 +751,19 @@ async function loadSong(id, title, artist, opts = {}) {
   }
 
   try {
-    const res = await fetch(`https://lrclib.net/api/get/${id}`);
-    if (!res.ok) throw new Error('ดึงเนื้อเพลงไม่ได้');
-    const data = await res.json();
-    const { lines: rawLyrics, skips } = extractPlainLyrics(data.syncedLyrics || data.plainLyrics || '');
+    // id ติดลบ = เพลงที่ผู้ใช้วางเนื้อเพลงเอง, id บวก = เพลงจาก LRCLIB
+    const isCustom = id < 0;
+    let rawText;
+    if (isCustom) {
+      rawText = state.customLyrics?.id === id ? state.customLyrics.raw : null;
+      if (!rawText) throw new Error('ไม่พบเนื้อเพลงที่วางไว้ในเครื่องนี้ — กด ✍️ วางเนื้อเพลงเอง แล้ววางใหม่อีกครั้ง');
+    } else {
+      const res = await fetch(`https://lrclib.net/api/get/${id}`);
+      if (!res.ok) throw new Error('ดึงเนื้อเพลงไม่ได้');
+      const data = await res.json();
+      rawText = data.syncedLyrics || data.plainLyrics || '';
+    }
+    const { lines: rawLyrics, skips } = extractPlainLyrics(rawText);
     if (!rawLyrics?.length) throw new Error('ไม่มีเนื้อเพลงในฐานข้อมูล');
     state.currentSkips = skips;
     if (!state.apiKey) { showError('ยังไม่ได้ใส่ API Key'); return; }
@@ -761,7 +786,9 @@ async function loadSong(id, title, artist, opts = {}) {
       lines: analyzed,
       skips: [...state.currentSkips],
       tokenTotals: state.tokenTotals,
-      meta
+      meta,
+      source: isCustom ? 'custom' : 'lrclib',
+      ...(isCustom ? { raw: rawText } : {}) // เก็บต้นฉบับไว้ใช้ตอน "วิเคราะห์ใหม่"
     };
     putLocalCache(cacheKey, cacheData);
     await supaSetCache(id, cacheData, !!opts.force);
@@ -773,10 +800,70 @@ async function loadSong(id, title, artist, opts = {}) {
 function reanalyze() {
   const s = state.currentSong;
   if (!s) return;
+  if (s.id < 0) {
+    const raw = state.cache[`${s.id}_all`]?.raw;
+    if (!raw) { alert('ไม่พบเนื้อเพลงต้นฉบับของเพลงนี้ กรุณาวางเนื้อเพลงใหม่อีกครั้ง'); return; }
+    state.customLyrics = { id: s.id, raw };
+  }
   if (!confirm('วิเคราะห์เพลงนี้ใหม่ทั้งหมด?\nจะใช้ token เท่ากับการเปิดเพลงใหม่หนึ่งครั้ง')) return;
   delete state.cache[`${s.id}_all`];
   persistLocalCache();
   loadSong(s.id, s.title, s.artist, { force: true, fromSwipe: true });
+}
+
+// ─── วางเนื้อเพลงเอง (สำหรับเพลงที่ไม่มีใน LRCLIB) ──────────────
+// id ของเพลงที่วางเอง = ค่าติดลบจาก hash ของชื่อ+ศิลปิน+เนื้อเพลง (เนื้อเหมือนกัน = เพลงเดียวกัน ใช้ cache ร่วมได้)
+function customSongId(text) {
+  let h1 = 0x811c9dc5, h2 = 0x01000193;
+  for (const ch of text) {
+    const c = ch.codePointAt(0);
+    h1 = Math.imul(h1 ^ c, 16777619) >>> 0;
+    h2 = Math.imul(h2 ^ c, 2246822519) >>> 0;
+  }
+  return -((h1 % 1048576) * 4294967296 + h2 + 1); // ติดลบเสมอ และอยู่ในช่วงตัวเลขที่ปลอดภัย
+}
+function showPastePage() {
+  const q = searchInput.value.trim();
+  searchInput.value = ''; clearBtn.style.display = 'none';
+  state.currentSong = null; state.view = null; state.review = null;
+  openPage();
+  lyricsView.className = '';
+  lyricsView.innerHTML = `
+    <div class="song-header">
+      <div class="song-title">✍️ วางเนื้อเพลงเอง</div>
+      <div class="song-artist">สำหรับเพลงที่ค้นไม่เจอ — คัดลอกเนื้อเพลงภาษาญี่ปุ่นจากเว็บไหนก็ได้มาวาง แล้วแอปจะวิเคราะห์ให้เหมือนเพลงอื่น</div>
+    </div>
+    <div class="paste-form">
+      <label for="pTitle">ชื่อเพลง</label>
+      <input id="pTitle" maxlength="120" placeholder="เช่น うっせぇわ" value="${esc(q)}">
+      <label for="pArtist">ศิลปิน</label>
+      <input id="pArtist" maxlength="80" placeholder="เช่น Ado">
+      <label for="pLyrics">เนื้อเพลงภาษาญี่ปุ่น</label>
+      <textarea id="pLyrics" placeholder="วางเนื้อเพลงที่นี่..." oninput="updatePasteCount()"></textarea>
+      <div class="paste-count" id="pCount">บรรทัดที่ไม่มีตัวอักษรญี่ปุ่น (เช่น โรมาจิ หรือภาษาอังกฤษ) จะถูกข้าม · บรรทัดที่ซ้ำจะแสดงครั้งเดียว</div>
+      <button class="btn" style="margin-top:12px;padding:12px" onclick="submitPaste()">วิเคราะห์เนื้อเพลง</button>
+    </div>`;
+  document.getElementById(q ? 'pArtist' : 'pTitle').focus();
+}
+function updatePasteCount() {
+  const el = document.getElementById('pCount');
+  const raw = document.getElementById('pLyrics')?.value || '';
+  if (!el) return;
+  const n = extractPlainLyrics(raw).lines.length;
+  el.textContent = raw.trim()
+    ? `พบเนื้อเพลงภาษาญี่ปุ่น ${n} บรรทัด (ไม่นับบรรทัดซ้ำ)` + (n > 120 ? ' — เพลงยาวมาก จะใช้ token มากขึ้น' : '')
+    : 'บรรทัดที่ไม่มีตัวอักษรญี่ปุ่น (เช่น โรมาจิ หรือภาษาอังกฤษ) จะถูกข้าม · บรรทัดที่ซ้ำจะแสดงครั้งเดียว';
+}
+function submitPaste() {
+  const title = document.getElementById('pTitle').value.trim() || 'เพลงที่วางเอง';
+  const artist = document.getElementById('pArtist').value.trim() || '—';
+  const raw = document.getElementById('pLyrics').value;
+  const { lines } = extractPlainLyrics(raw);
+  if (!lines.length) { alert('ยังไม่พบเนื้อเพลงภาษาญี่ปุ่น กรุณาวางเนื้อเพลงก่อน'); return; }
+  if (!state.apiKey) { alert('ยังไม่ได้ใส่ API Key — ใส่ที่หน้าแรกก่อนนะครับ'); return; }
+  const id = customSongId(`${title}\n${artist}\n${lines.join('\n')}`);
+  state.customLyrics = { id, raw };
+  loadSong(id, title, artist);
 }
 
 // ─── Server-side tokenize via Supabase Edge Function ──────────────
@@ -1248,6 +1335,7 @@ function renderLyrics(data, title, artist, id, fromCache) {
       ${songHeaderTop(title, artist, id)}
       <div class="song-meta">
         <span class="meta-chip">${lines.length} บรรทัด</span>
+        ${data.source === 'custom' ? '<span class="meta-chip">✍️ วางเอง</span>' : ''}
         ${fromCache ? '<span class="meta-chip cached">✓ จากคลังแชร์</span>' : `<span class="meta-chip">${engine}</span>`}
         ${renderTokenChips(state.tokenTotals)}
         ${warns.join('')}
